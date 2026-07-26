@@ -8,9 +8,7 @@ import {
   Cpu,
   Zap,
   Code2,
-  BookMarked,
   Check,
-  Sparkles,
 } from 'lucide-react';
 
 export default function HomePage() {
@@ -19,10 +17,10 @@ export default function HomePage() {
       part: 'Phần I: DDD Chiến Lược (Strategic DDD)',
       desc: 'Khoanh vùng ranh giới nghiệp vụ & ngôn ngữ thống nhất.',
       items: [
-        { num: '01', title: 'Domain-Driven Design Là Gì?', href: '/docs/chuong-01-domain-driven-design-la-gi' },
-        { num: '02', title: 'Khám Phá Ngôn Ngữ Thống Nhất', href: '/docs/chuong-02-kham-pha-ngon-ngu-chung' },
-        { num: '03', title: 'Quản Lý Ranh Giới Nghiệp Vụ', href: '/docs/chuong-03-quan-ly-ranh-gioi-nghiep-vu' },
-        { num: '04', title: 'Tích Hợp Ranh Giới Nghiệp Vụ', href: '/docs/chuong-04-tich-hop-ranh-gioi-nghiep-vu' },
+        { num: '01', title: 'Phân Tích Miền Nghiệp Vụ', href: '/docs/chuong-01-analyzing-business-domains' },
+        { num: '02', title: 'Khám Phá Ngôn Ngữ Thống Nhất', href: '/docs/chuong-02-discovering-domain-knowledge' },
+        { num: '03', title: 'Quản Lý Ranh Giới Nghiệp Vụ', href: '/docs/chuong-03-managing-domain-complexity' },
+        { num: '04', title: 'Tích Hợp Ranh Giới Nghiệp Vụ', href: '/docs/chuong-04-integrating-bounded-contexts' },
       ],
     },
     {
@@ -59,24 +57,11 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-white text-zinc-900 selection:bg-zinc-900 selection:text-white font-sans antialiased">
-      {/* Top Subtle Border / Status Bar */}
-      <div className="border-b border-zinc-100 py-2.5 px-4 bg-zinc-50/50 text-center text-xs text-zinc-600">
-        <span className="inline-flex items-center gap-1.5 font-medium">
-          <Sparkles className="w-3.5 h-3.5 text-zinc-900" />
-          Thiết kế Light Minimalist tinh tế (lấy cảm hứng từ Scira.ai)
-        </span>
-      </div>
-
       {/* Main Hero Section */}
-      <section className="max-w-5xl mx-auto px-6 pt-12 pb-16 md:pt-20 md:pb-24">
+      <section className="max-w-5xl mx-auto px-6 pt-12 pb-16 md:pt-16 md:pb-24">
         <div className="grid md:grid-cols-12 gap-10 items-center">
           {/* Left Hero Column */}
           <div className="md:col-span-7 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-zinc-200 bg-zinc-50 text-zinc-700 text-xs font-medium">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              Tài liệu Tiếng Việt Chuyên Sâu cho Senior Dev
-            </div>
-
             <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight text-zinc-900 leading-[1.15]">
               Learning <br />
               <span className="text-zinc-900 font-bold">Domain-Driven Design</span>
@@ -112,7 +97,7 @@ export default function HomePage() {
             <div className="grid grid-cols-2 gap-y-2 gap-x-4 pt-6 border-t border-zinc-100 text-xs text-zinc-600">
               <div className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-zinc-900" />
-                <span>Dịch chuẩn Senior Dev</span>
+                <span>Bản dịch Tiếng Việt chuẩn Senior</span>
               </div>
               <div className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-zinc-900" />
@@ -120,7 +105,7 @@ export default function HomePage() {
               </div>
               <div className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-zinc-900" />
-                <span>Nền tảng Fumadocs mượt</span>
+                <span>Giao diện Fumadocs mượt mà</span>
               </div>
               <div className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-zinc-900" />
@@ -200,7 +185,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Chapter Roadmap List (Scira Minimalist Style) */}
+      {/* Chapter Roadmap List (With Exact Routes) */}
       <section className="max-w-5xl mx-auto px-6 py-16">
         <div className="mb-10">
           <h2 className="text-2xl font-semibold tracking-tight text-zinc-900">
