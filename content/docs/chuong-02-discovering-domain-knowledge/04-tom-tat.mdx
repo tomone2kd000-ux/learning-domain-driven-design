@@ -1,0 +1,65 @@
+---
+title: "04. Tóm tắt & Bài tập Chương 2"
+description: "Tổng kết các nguyên tắc xây dựng Ubiquitous Language và bài tập tình huống thực tế."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt chương" type="info">
+  Chương 2 khẳng định **Ubiquitous Language** là nền tảng sống còn của Domain-Driven Design. Việc loại bỏ các tầng trung gian dịch thuật và xây dựng một ngôn ngữ thống nhất giúp đảm bảo mã nguồn phản ánh chính xác 100% mô hình nghiệp vụ của Domain Expert.
+</Callout>
+
+## I. Tóm Tắt Các Điểm Cốt Lõi
+1. **Loại bỏ rào cản truyền thông**: Không để tri thức bị thất thoát qua các tầng dịch thuật trung gian (BA, PM). Developer cần chủ động đối thoại trực tiếp với Domain Expert.
+2. **Bản chất của Ubiquitous Language**:
+   - Sử dụng từ ngữ thuần túy của nghiệp vụ (Business terms).
+   - Tuyệt đối loại bỏ từ ngữ kỹ thuật (Technical jargon) khi thảo luận logic nghiệp vụ.
+   - Thống nhất quan hệ 1-1: Không dùng từ đồng nghĩa gây bối rối, không dùng từ đa nghĩa gây nhầm lẫn.
+3. **Model là sự trừu tượng hóa có mục đích**: Không cố gắng nhồi nhét mọi chi tiết ngoài đời thực vào mã nguồn. Chỉ mô hình hóa những khía cạnh giúp giải quyết bài toán hiện tại.
+4. **Công cụ bảo trì**: Sử dụng Wiki Glossary được cập nhật liên tục bởi toàn đội ngũ và kịch bản BDD / Gherkin làm tài liệu thực thi sống (living documentation).
+---
+## II. Bài Tập Củng Cố (Exercises)
+<details>
+<summary><b>❓ Câu 1: Ai có quyền đóng góp vào Ubiquitous Language?</b></summary>
+
+**Câu hỏi**: Những ai nên tham gia đóng góp và duy trì định nghĩa của Ubiquitous Language trong dự án?
+- A. Chỉ duy nhất các Domain Experts.
+- B. Chỉ duy nhất Software Engineers và Tech Lead.
+- C. Tất cả các bên liên quan trong dự án (Domain Experts, Software Engineers, Product Owners, Designers, QAs).
+- D. Ban giám đốc công ty (CEO / CTO).
+**Đáp án đúng**: **C**. Ubiquitous Language là kết quả của nỗ lực tập thể. Mọi thành viên liên quan đều phải đồng thuận và đóng góp vào định nghĩa ngôn ngữ chung.
+</details>
+
+<details>
+<summary><b>❓ Câu 2: Phạm vi áp dụng của Ubiquitous Language</b></summary>
+
+**Câu hỏi**: Ubiquitous Language nên được áp dụng ở đâu?
+- A. Trong các cuộc hội thoại và trao đổi trực tiếp hàng ngày.
+- B. Trong tài liệu thiết kế và kịch bản kiểm thử (Acceptance Criteria / BDD).
+- C. Trong mã nguồn (tên Class, Method, Variable, DB Schema).
+- D. Tất cả các phạm vi trên.
+**Đáp án đúng**: **D**. Ubiquitous Language phải bao phủ toàn bộ vòng đời phát triển phần mềm, từ lời nói, tài liệu thiết kế đến mã nguồn.
+</details>
+
+<details>
+<summary><b>❓ Câu 3: Thuật ngữ nghiệp vụ trong Case Study WolfDesk</b></summary>
+
+**Tình huống**: Xem lại phần mô tả **WolfDesk** trong Phần Mở đầu. Những thuật ngữ nghiệp vụ (Business Terms) nào đại diện cho Ubiquitous Language của WolfDesk?
+**Đáp án gợi ý**:
+- `Tenant` (Doanh nghiệp thuê dịch vụ)
+- `Support Agent` (Nhân viên hỗ trợ)
+- `Ticket` (Yêu cầu hỗ trợ)
+- `Category` (Phân loại ticket)
+- `Shift Schedule` (Lịch phân ca trực)
+- `SSO Configuration` (Cấu hình đăng nhập một lần)
+*Lưu ý*: Các từ như `MySQL`, `REST API`, `AWS Lambda` là Technical Jargon, không nằm trong Ubiquitous Language của miền nghiệp vụ Helpdesk.
+</details>
+
+<details>
+<summary><b>❓ Câu 4: Xử lý từ đa nghĩa (Ambiguous Terms) giữa các phòng ban</b></summary>
+
+**Tình huống**: Trong một dự án thực tế, bạn nhận thấy Domain Expert từ phòng Marketing dùng từ `Policy` để chỉ "Chính sách ưu đãi khách hàng", trong khi Domain Expert từ phòng Pháp chế dùng từ `Policy` để chỉ "Điều khoản bảo mật dữ liệu". 
+Nếu cố tình gộp hai nghĩa này vào chung một Ubiquitous Language cho toàn bộ công ty, bạn sẽ gặp hậu quả gì và giải quyết ra sao?
+**Phân tích giải pháp**:
+- **Hậu quả**: Việc ép một thuật ngữ mang hai nghĩa khác nhau vào cùng một mô hình sẽ khiến mã nguồn phình to, chứa đầy các câu lệnh `if-else` phức tạp và rất dễ gây lỗi nghiêm trọng khi bảo trì.
+- **Hướng giải quyết (DDD)**: Đây chính là lý do chúng ta cần đến **Bounded Context** (Chương 3). Bạn phải tách ngôn ngữ thành hai ngữ cảnh khoanh vùng độc lập: `Marketing Context` (nơi Policy = Customer Offer) và `Legal Context` (nơi Policy = Data Privacy Terms).
+</details>

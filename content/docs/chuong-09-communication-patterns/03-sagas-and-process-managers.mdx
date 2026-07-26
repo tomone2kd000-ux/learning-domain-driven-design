@@ -1,0 +1,90 @@
+---
+title: "9.3. Sagas & Process Managers (Điều Phối Quy Trình Phân Tán)"
+description: "Quản lý quy trình nghiệp vụ phân tán với Saga Pattern và Process Manager Pattern: Choreography vs Orchestration, Compensation Transactions và State Machines."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt bài học" type="info">
+  Trong môi trường Microservices, các giao tác phân tán ACID truyền thống (2PC) đã bị thay thế bởi **Saga Pattern** và **Process Manager Pattern**. Bài học này phân tích sâu cách điều phối công việc qua nhiều `Bounded Context`, xử lý các giao tác đền bù (`Compensation Transactions`) và duy trì trạng thái quy trình nghiệp vụ.
+</Callout>
+
+## I. Thách Thức Quản Lý Giao Tác Phân Tán
+Giả sử bạn đang xây dựng tính năng Đặt xe/Đặt hàng Thương mại điện tử trải dài qua 3 `Bounded Context`:
+1. **Ordering Context**: Tạo đơn hàng ở trạng thái `Pending`.
+2. **Payment Context**: Trừ tiền thẻ tín dụng của khách hàng.
+3. **Inventory Context**: Trừ số lượng tồn kho sản phẩm.
+Nếu dùng giao tác phân tán cổ điển **Two-Phase Commit (2PC)**, bạn phải khóa (`Lock`) tài nguyên trên cả 3 Database cho đến khi tất cả sẵn sàng. Điều này gây bế tắc hiệu năng (`Performance Bottleneck`), làm tăng độ trễ và gián đoạn hệ thống khi một dịch vụ gặp sự cố.
+Giải pháp DDD là chấp nhận tính nhất quán cuối cùng (**Eventual Consistency**) bằng cách chia quy trình thành một chuỗi các **Local Transactions** kết nối thông qua **Sagas** hoặc **Process Managers**.
+---
+## II. Saga Pattern (Chuỗi Giao Tác Đền Bù)
+Một **Saga** là một chuỗi các giao tác cục bộ. Mỗi giao tác cập nhật cơ sở dữ liệu bên trong một `Bounded Context` và phát ra một sự kiện để kích hoạt bước tiếp theo.
+### Giao tác đền bù (Compensation Transactions)
+Nếu một bước trong chuỗi Saga gặp thất bại (ví dụ: *Thanh toán bị từ chối do thẻ hết hạn*), Saga **không thể** dùng câu lệnh `ROLLBACK` SQL cho các bước đã commit trước đó.
+Thay vào đó, Saga phải thực hiện các **Compensation Transactions** (Giao tác đền bù) theo trình tự ngược lại để khôi phục hệ thống về trạng thái hợp lệ.
+```
+Luồng Thuận:    [Tạo Đơn Hàng] ──► [Giữ Hàng Kho] ──► [Thanh Toán (Thất bại!)]
+                                                             │
+Luồng Đền Bù:   [Hủy Đơn Hàng] ◄── [Nhả Hàng Kho] ◄──────────┘
+```
+---
+## III. Hai Kỹ Thuật Triển Khai Saga
+### 1. Choreography Saga (Điều phối phân tán qua Sự kiện)
+Các dịch vụ tự lắng nghe sự kiện của nhau và tự quyết định hành động tiếp theo mà không cần một bộ điều phối trung tâm.
+- **Luồng hoạt động**: `Ordering` phát xuất `OrderCreatedEvent` $\rightarrow$ `Inventory` nghe sự kiện, giữ hàng và phát xuất `InventoryReservedEvent` $\rightarrow$ `Payment` nghe sự kiện, trừ tiền.
+- **Ưu điểm**: Linh hoạt, không có điểm lỗi đơn lẻ (No Single Point of Failure).
+- **Nhược điểm**: Rất khó theo dõi toàn bộ luồng quy trình; dễ tạo ra hiện tượng phụ thuộc vòng (Cyclic Dependencies) hoặc rối rắm sự kiện ("Spaghetti Events") khi quy trình có trên 4-5 bước.
+### 2. Orchestration Saga (Điều phối tập trung qua Command)
+Một bộ điều phối trung tâm (`Saga Orchestrator`) chịu trách nhiệm gửi các lệnh (`Commands`) tới các dịch vụ và lắng nghe các phản hồi (`Events`).
+- **Luồng hoạt động**: `OrderSagaOrchestrator` gửi lệnh `ReserveInventoryCommand` tới `Inventory Service` $\rightarrow$ nhận sự kiện phản hồi $\rightarrow$ gửi lệnh `ProcessPaymentCommand` tới `Payment Service`.
+- **Ưu điểm**: Luồng logic tập trung tại một nơi, cực kỳ dễ đọc, bảo trì và theo dõi trạng thái.
+- **Nhược điểm**: Có nguy cơ biến Orchestrator thành một "God Object" chứa quá nhiều logic nghiệp vụ nếu thiết kế sai.
+---
+## IV. Process Manager Pattern (Bộ Quản Lý Quy Trình Nghiệp Vụ)
+Một câu hỏi thường gặp: **Khi nào nên dùng Saga và khi nào chuyển sang Process Manager?**
+### Sự khác biệt cốt lõi:
+- **Saga**: Phù hợp cho các quy trình tuyến tính cố định (*Tạo đơn $\rightarrow$ Trừ kho $\rightarrow$ Thanh toán $\rightarrow$ Giao hàng*).
+- **Process Manager**: Mở rộng từ Saga để quản lý các quy trình nghiệp vụ có trạng thái phức tạp (**Stateful Workflow**):
+  - Phụ thuộc vào dữ liệu phản hồi để đưa ra **quyết định rẽ nhánh** (`Conditional Branching`).
+  - Xử lý các yếu tố **thời gian / thời hạn** (`Timeouts & Escalations`): *Nếu sau 30 phút khách hàng không thanh toán, gửi SMS nhắc nhở; nếu sau 24h vẫn chưa thanh toán, tự động hủy đơn.*
+  - Quản lý **xử lý song song** (`Parallel Processing`): *Chờ cả 3 nhà cung cấp báo giá xong mới chọn nhà cung cấp rẻ nhất.*
+```
+                       ┌───────────────────────────────┐
+                       │    PROCESS MANAGER STATE      │
+                       │   Current State: AWAITING_PAY │
+                       │   Timeout: 24 Hours           │
+                       └───────────────┬───────────────┘
+                                       │
+                ┌──────────────────────┼──────────────────────┐
+                │ (Event: PaymentRecv) │ (Event: Timeout24h)  │
+                ▼                      ▼                      ▼
+        [Transition: PAID]    [Send SMS Reminder]    [Transition: CANCELLED]
+```
+---
+<details>
+<summary><b>🔍 Minh họa Code: Process Manager State Machine trong C# (Bấm để xem)</b></summary>
+
+```csharp
+public class CampaignPublishingProcessManager
+{
+    public Guid ProcessId { get; private set; }
+    public ProcessState State { get; private set; }
+    public DateTime? PublishingScheduledAt { get; private set; }
+    public void Handle(CampaignApprovedEvent evt)
+    {
+        if (State != ProcessState.Draft) return;
+        State = ProcessState.Scheduled;
+        PublishingScheduledAt = evt.ScheduledTime;
+        // Phát xuất Command hẹn giờ xuất bản
+        AddCommand(new SchedulePublishingCommand(evt.CampaignId, evt.ScheduledTime));
+    }
+    public void Handle(PublishingFailedEvent evt)
+    {
+        if (State != ProcessState.Scheduled) return;
+        State = ProcessState.Failed;
+        // Thực thi giao tác đền bù
+        AddCommand(new NotifyCampaignOwnerCommand(evt.CampaignId, "Publishing failed due to network error."));
+        AddCommand(new RefundCampaignCreditsCommand(evt.CampaignId));
+    }
+}
+```
+</details>

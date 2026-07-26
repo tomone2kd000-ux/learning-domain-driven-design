@@ -1,0 +1,50 @@
+---
+title: "10.1. Heuristic Rules of Thumb (Các Nguyên Tắc Ngón Tay Cái)"
+description: "Lựa chọn mẫu triển khai logic nghiệp vụ dựa trên phân loại Subdomain và độ phức tạp miền: Ma trận quyết định Transaction Script, Active Record, Domain Model và Event Sourcing."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt bài học" type="info">
+  Bài học này trình bày ma trận lựa chọn mẫu triển khai logic nghiệp vụ (`Business Logic Pattern`) dựa trên phân loại **Subdomain** và độ phức tạp thực tế của bài toán nghiệp vụ. Đây là bước đi đầu tiên và quan trọng nhất trong chuỗi quyết định kiến trúc DDD.
+</Callout>
+
+## I. Bản Chất Của Design Heuristics Trong DDD
+Khi bắt đầu thiết kế một `Bounded Context`, bạn không nên đưa ra quyết định dựa trên cảm tính hoặc chạy theo công nghệ xu hướng ("Resume-Driven Development"). Thay vào đó, hãy tự đặt câu hỏi:
+1. **Subdomain này thuộc loại nào?** (`Core`, `Supporting`, hay `Generic`?)
+2. **Độ phức tạp của quy tắc nghiệp vụ và Invariants ra sao?**
+Một nguyên tắc kinh nghiệm (Heuristic) hiệu quả sẽ giúp bạn tiết kiệm hàng nghìn giờ code thừa và tránh được sự phức tạp không cần thiết.
+---
+## II. Ma Trận Lựa Chọn Mẫu Triển Khai Logic Nghiệp Vụ
+Dưới đây là bảng ma trận nguyên tắc kinh nghiệm giữa loại hình `Subdomain` và `Business Logic Pattern`:
+| Loại Subdomain | Độ phức tạp nghiệp vụ | Mẫu thiết kế đề xuất | Lý do kỹ thuật & Kinh tế |
+| :--- | :--- | :--- | :--- |
+| **Generic Subdomain** | Đơn giản $\rightarrow$ Phức tạp | **Off-the-shelf / SaaS / Active Record** | Không tạo ra lợi thế cạnh tranh. Tối ưu nhất là mua phần mềm thương mại (SaaS) hoặc viết CRUD đơn giản. |
+| **Supporting Subdomain** | Thấp đến Trung bình | **Transaction Script / Active Record** | Logic đơn giản, chủ yếu nhập xuất dữ liệu. Không đáng để đầu tư mô hình OOP/Domain Model phức tạp. |
+| **Core Subdomain** | Phức tạp (Complex Invariants) | **Domain Model** | Chứa lợi thế cạnh tranh cốt lõi, quy tắc liên tục thay đổi. Cần bảo vệ Invariants chặt chẽ trong bộ nhớ. |
+| **Core Subdomain** | Rất phức tạp + Yêu cầu Audit | **Event-Sourced Domain Model** | Cần theo dõi toàn bộ lịch sử biến đổi trạng thái theo thời gian (Audit trail, Legal compliance, Time travel). |
+---
+## III. Phân Tách Chi Tiết Từng Mẫu Thiết Kế
+### 1. Transaction Script Pattern
+- **Dấu hiệu nhận biết**: Logic dạng thủ tục tuyến tính (*Step 1 $\rightarrow$ Step 2 $\rightarrow$ Step 3*).
+- **Heuristic**: Hãy dùng `Transaction Script` khi dữ liệu có thể xử lý như một luồng phẳng, không có hoặc có rất ít ràng buộc phụ thuộc giữa các thực thể.
+- **Ví dụ**: Dịch vụ nộp đơn đăng ký tài khoản, gửi email thông báo định kỳ, các batch job chuyển đổi dữ liệu đơn giản.
+### 2. Active Record Pattern
+- **Dấu hiệu nhận biết**: Các lớp đối tượng có thuộc tính trùng khớp 1-1 với cấu trúc bảng trong Database (Data Structure + Data Access methods).
+- **Heuristic**: Dùng `Active Record` khi bạn cần thao tác CRUD trên các bảng dữ liệu có mối quan hệ (1-N, N-N), nhưng quy tắc nghiệp vụ không quá phức tạp để tách biệt Entity và Persistence Model.
+- **Ví dụ**: Quản lý danh mục loại sản phẩm, quản lý danh sách tỉnh/thành phố, quản lý cấu hình người dùng.
+### 3. Domain Model Pattern
+- **Dấu hiệu nhận biết**: Sức mạnh của Lập trình Hướng đối tượng (OOP) với Encapsulation, Aggregate Root, Entities và Value Objects.
+- **Heuristic**: Dùng `Domain Model` bắt buộc cho **Core Subdomains** chứa các ràng buộc nghiệp vụ phức tạp (`Business Invariants`) cần được đảm bảo tính nhất quán tuyệt đối.
+- **Ví dụ**: Tính toán giá vé máy bay động, xử lý hợp đồng bảo hiểm rủi ro, hệ thống quản lý giao dịch chứng khoán.
+### 4. Event-Sourced Domain Model Pattern
+- **Dấu hiệu nhận biết**: Trạng thái hệ thống được tái tạo từ chuỗi các `Domain Events`.
+- **Heuristic**: Dùng `Event Sourcing` khi doanh nghiệp yêu cầu bắt buộc vết kiểm toán (`Audit Log`), hoặc khi hành vi phân tích lịch sử biến đổi dữ liệu mang lại giá trị nghiệp vụ cốt lõi.
+- **Ví dụ**: Hệ thống tài khoản ngân hàng, quản lý đơn hàng Logistics, hệ thống chấm điểm tín dụng.
+---
+<details>
+<summary><b>🔍 Cảnh báo: Bẫy "Over-Engineering" thường gặp (Bấm để xem)</b></summary>
+
+Một sai lầm Senior Dev hay gặp phải là cố tình biến một **Supporting Subdomain** (như trang quản lý thông tin địa chỉ giao hàng) thành một `Event-Sourced Domain Model` cực kỳ cồng kềnh.
+**Hãy nhớ nguyên tắc kinh nghiệm (Heuristic Rule):**
+> *"Đừng bao giờ giải quyết một bài toán đơn giản bằng một mô hình phức tạp. Hãy tiết kiệm nguồn lực kiến trúc cho Core Subdomain của bạn!"*
+</details>

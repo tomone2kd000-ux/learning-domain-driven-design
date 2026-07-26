@@ -1,0 +1,52 @@
+---
+title: "Mở đầu & Tổng quan Chương 4: Tích hợp các Bounded Context"
+description: "Tổng quan về Tích hợp các Bounded Context (Integrating Bounded Contexts) và Bản đồ Liên kết Ngữ cảnh (Context Map)"
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt chương" type="info">
+  Mặc dù mỗi **Bounded Context** có tính độc lập cao về mặt mô hình dữ liệu, chúng không thể đứng biệt lập một mình trong một hệ thống phần mềm hoàn chỉnh. Chương 4 nghiên cứu các mẫu hình tích hợp chiến lược (Integration Patterns) và kỹ thuật thiết lập **Context Map** (Bản đồ liên kết ngữ cảnh / Bản đồ ranh giới) dựa trên mối quan hệ hợp tác thực tế giữa các đội ngũ phát triển.
+</Callout>
+
+## I. Tại Sao Cần Tích Hợp Các Bounded Context?
+Trong thực tế, không có một phần mềm doanh nghiệp nào được tạo nên từ các khối chức năng hoàn toàn tách biệt. Các Bounded Context bắt buộc phải liên kết và trao đổi dữ liệu với nhau để hoàn thành các luồng quy trình nghiệp vụ tổng thể.
+Tuy nhiên, vì mỗi Bounded Context sở hữu một **Ubiquitous Language** và **Domain Model** riêng biệt, việc tích hợp giữa chúng đòi hỏi phải thiết lập rõ ràng **Contract (Hợp đồng tích hợp)** và các cơ chế phiên dịch dữ liệu phù hợp để tránh làm ô nhiễm mô hình của nhau.
+```
++-------------------------------------------------------------------------+
+|                              CONTEXT MAP                                |
+|                                                                         |
+|  +---------------------+      Shared Kernel      +-------------------+  |
+|  |  Ordering Context   | <---------------------> | Inventory Context |  |
+|  +---------------------+                         +-------------------+  |
+|             |                                              ^            |
+|             | Upstream (OHS)                               |            |
+|             v Downstream (ACL)                             |            |
+|  +---------------------+      Separate Ways      +-------------------+  |
+|  |  Billing Context    | < - - - - - - - - - - - > | Analytics Context |  |
+|  +---------------------+                         +-------------------+  |
++-------------------------------------------------------------------------+
+```
+---
+## II. 3 Nhóm Mẫu Hình Tích Hợp (Integration Patterns)
+DDD phân loại các mẫu hình tích hợp dựa trên mối quan hệ tổ chức và cán cân quyền lực giữa các đội ngũ kỹ thuật (Team Dynamics):
+1. **Nhóm Hợp Tác (Cooperation)**: Dành cho các team có mối quan hệ tin cậy và giao tiếp hai chiều thuận lợi.
+   - **Partnership** (Đối tác bình đẳng)
+   - **Shared Kernel** (Nhân dùng chung)
+2. **Nhóm Khách hàng - Nhà cung cấp (Customer-Supplier)**: Khi có sự lệch cán cân quyền lực giữa bên cung cấp service (Upstream) và bên tiêu thụ (Downstream).
+   - **Conformist** (Tuân thủ mô hình Upstream)
+   - **Anti-Corruption Layer - ACL** (Lớp chống ô nhiễm mô hình)
+   - **Open-Host Service - OHS** (Dịch vụ mở rộng với Published Language)
+3. **Nhóm Đường ai nấy đi (Separate Ways)**: Khi chi phí tích hợp vượt quá lợi ích mang lại, chấp nhận cho hai bên vận hành độc lập.
+---
+## III. Cấu trúc bài học trong Chương 4
+1. **[01. Bản đồ Ngữ cảnh (Context Map Overview)](./01-context-map-overview)**: Khái niệm Context Map, tầm quan trọng và cách vẽ sơ đồ thể hiện bức tranh tổng thể dự án.
+2. **[02. Partnership & Shared Kernel](./02-partnership-and-shared-kernel)**: Các mẫu hình hợp tác bình đẳng và sử dụng nhân mô hình dùng chung.
+3. **[03. Mẫu hình Khách hàng - Nhà cung cấp (Customer-Supplier)](./03-customer-supplier-patterns)**: Chi tiết về Conformist, ACL (Anti-Corruption Layer) và OHS (Open-Host Service).
+4. **[04. Separate Ways](./04-separate-ways)**: Mẫu hình chấp nhận cắt đứt tích hợp để tối ưu tốc độ và sự độc lập.
+5. **[05. Tóm tắt & Bài tập củng cố](./05-tom-tat)**: Tổng kết các pattern tích hợp và bài tập tình huống thực tế.
+<details>
+<summary><b>🔍 Trích dẫn quan trọng: Tích hợp là bài toán Con người & Tổ chức</b></summary>
+
+Cách thức tích hợp giữa hai hệ thống phần mềm hiếm khi là một bài toán thuần túy về kỹ thuật (như chọn REST hay gRPC). Nó phản ánh trực tiếp mối quan hệ con người và quyền lực giữa hai đội ngũ kỹ thuật viết ra hai hệ thống đó. 
+Một Senior Architect không chỉ thiết kế API, mà còn phải thấu hiểu cấu trúc tổ chức và văn hóa doanh nghiệp để lựa chọn mẫu hình tích hợp chính xác nhất.
+</details>

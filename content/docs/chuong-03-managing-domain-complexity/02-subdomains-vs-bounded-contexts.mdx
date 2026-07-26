@@ -1,0 +1,72 @@
+---
+title: "02. Subdomains vs Bounded Contexts"
+description: "So sánh sự khác biệt bản chất giữa Subdomain (được khám phá) và Bounded Context (được thiết kế) trong DDD."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Điểm cốt lõi" type="info">
+  Nguyên lý nằm lòng cho mọi Senior Architect: **"Subdomains are Discovered, Bounded Contexts are Designed."** Subdomain phản ánh thực tế cách thức kinh doanh vận hành (Problem Space), còn Bounded Context là quyết định thiết kế kỹ thuật để phân chia hệ thống phần mềm (Solution Space).
+</Callout>
+
+## I. Phân Biệt Bản Chất Giữa Subdomain và Bounded Context
+Nhiều lập trình viên mới tiếp cận DDD thường đánh đồng Subdomain và Bounded Context làm một. Tuy nhiên, chúng thuộc hai không gian hoàn toàn riêng biệt trong quá trình thiết kế:
+```
++-------------------------------------------------------------------------+
+|    PROBLEM SPACE (Không gian Bài toán)   -->  DISCOVERED (Khám phá)      |
+|    => SUBDOMAINS (Core, Supporting, Generic)                            |
++-------------------------------------------------------------------------+
+                                     │
+                                     ▼
++-------------------------------------------------------------------------+
+|    SOLUTION SPACE (Không gian Giải pháp) -->  DESIGNED (Thiết kế)        |
+|    => BOUNDED CONTEXTS (Marketing Context, Sales Context, Billing...)   |
++-------------------------------------------------------------------------+
+```
+| Tiêu chí | Subdomain (Phân miền nghiệp vụ) | Bounded Context (Ngữ cảnh ranh giới) |
+| :--- | :--- | :--- |
+| **Thuộc về không gian** | Problem Space (Không gian bài toán) | Solution Space (Không gian giải pháp) |
+| **Bản chất** | Được **Khám phá (Discovered)** từ thực tế | Được **Thiết kế (Designed)** bởi kỹ sư |
+| **Quyền quyết định** | Do hoạt động kinh doanh định đoạt | Do quyết định kiến trúc phần mềm định đoạt |
+| **Mục đích** | Thấu hiểu cách doanh nghiệp tạo ra giá trị | Tổ chức mã nguồn, ranh giới mô hình & đội ngũ |
+---
+## II. Các Mẫu Hình Mối Quan Hệ (Interplay Patterns)
+Mối quan hệ giữa Subdomains và Bounded Contexts không bắt buộc phải luôn luôn là 1-1.
+```
+Mẫu 1: Tỷ lệ 1 : 1 (Lý tưởng)
++-----------------------+              +-----------------------+
+|  Order Subdomain      |  --------->  | Order Bounded Context |
++-----------------------+              +-----------------------+
+Mẫu 2: Tỷ lệ 1 : N (Tách ranh giới)
+                                       +-----------------------+
+                                 +---> | Search Context        |
++-----------------------+        |     +-----------------------+
+|  Core Subdomain       |  ------+
+|  (E-commerce Engine)  |        |     +-----------------------+
++-----------------------+        +---> | Recommendation Context|
+                                       +-----------------------+
+Mẫu 3: Tỷ lệ N : 1 (Monolith gộp)
++-----------------------+
+| Subdomain A           |  ------+
++-----------------------+        |     +-----------------------+
+                                 +---> | Monolithic Context    |
++-----------------------+        |     +-----------------------+
+| Subdomain B           |  ------+
++-----------------------+
+```
+### 1. Mối quan hệ 1 : 1 (Một-đối-Một)
+- Trạng thái kiến trúc lý tưởng nhất. Mỗi Subdomain được gói gọn hoàn toàn bên trong một Bounded Context tương ứng.
+### 2. Một Subdomain ứng với Nhiều Bounded Contexts (1 : N)
+- Áp dụng khi một **Core Subdomain** quá lớn và phức tạp. Việc đưa toàn bộ Core Subdomain vào một Bounded Context duy nhất sẽ làm mô hình phình to. 
+- Kỹ sư chủ động tách nó ra thành nhiều Bounded Context nhỏ hơn (ví dụ: `Search Context`, `Recommendation Context`) để phân công cho các team độc lập triển khai.
+### 3. Nhiều Subdomains nằm trong Một Bounded Context (N : 1)
+- Phổ biến trong các hệ thống **Monolith** nhỏ hoặc ở giai đoạn Startup ban đầu. Khi nguồn lực kỹ thuật hạn chế, việc gộp nhiều Subdomain (như Billing, User, Catalog) vào chung một Bounded Context giúp đơn giản hóa việc triển khai ban đầu.
+---
+## III. Tại Sao Phải Phân Biệt Hai Khái Niệm Này?
+Nếu mặc định 1 Subdomain luôn luôn bằng 1 Bounded Context, bạn sẽ tự tước đi sự linh hoạt trong quyết định thiết kế kiến trúc:
+- **Chiến lược tiến hóa kiến trúc**: Bạn hoàn toàn có thể bắt đầu bằng một Bounded Context duy nhất (Monolith) chứa 3 Subdomain khác nhau. Khi quy mô công ty mở rộng, bạn sẽ tách dần từng Subdomain ra thành các Bounded Context / Microservices riêng biệt mà không làm biến dạng mô hình nghiệp vụ ban đầu.
+<details>
+<summary><b>🔍 Lời khuyên Senior Architect: Đừng tách Bounded Context quá sớm</b></summary>
+
+Một sai lầm kinh điển của nhiều kỹ sư là vội vã tạo ra hàng chục Microservices (Bounded Contexts) ngay từ ngày đầu tiên khi chưa hiểu rõ bản chất của các Subdomain.
+Hãy bắt đầu bằng ranh giới Bounded Context đủ rộng (hoặc một Modular Monolith có cấu trúc ranh giới rõ ràng). Khi bài toán nghiệp vụ bộc lộ đầy đủ và quy mô đội ngũ tăng lên, đó mới là thời điểm thích hợp để tách biệt các Bounded Context độc lập.
+</details>

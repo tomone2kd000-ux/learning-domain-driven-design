@@ -1,0 +1,40 @@
+---
+title: "Mở đầu & Tổng quan Chương 2: Khám phá Tri thức Nghiệp vụ"
+description: "Tổng quan về Khám phá Tri thức Nghiệp vụ (Discovering Domain Knowledge) và Ngôn ngữ Thống nhất (Ubiquitous Language)"
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt chương" type="info">
+  *"Những gì được đẩy lên môi trường Production không phải là kiến thức của Domain Expert, mà là sự thấu hiểu (hoặc hiểu sai) của Software Engineer."* — Alberto Brandolini.  
+  Chương 2 hướng dẫn cách xóa bỏ rào cản truyền thông giữa đội ngũ kỹ thuật và chuyên gia nghiệp vụ bằng cách xây dựng một **Ubiquitous Language** (Ngôn ngữ Thống nhất) xuyên suốt toàn bộ dự án.
+</Callout>
+
+## I. Thách Thức Truyền Thông Trong Dự Án Phần Mềm
+Phần lớn các dự án phần mềm thất bại không phải vì rào cản kỹ thuật thuần túy (lỗi cú pháp, server quá tải), mà vì **sự gãy đổ trong truyền thông nghiệp vụ**. 
+Khi kỹ sư phần mềm không hiểu đúng bản chất nghiệp vụ, họ sẽ xây dựng một giải pháp kỹ thuật hoàn hảo cho một bài toán sai. Chương này cung cấp các nguyên tắc và công cụ cốt lõi giúp đội ngũ phát triển phần mềm và các chuyên gia nghiệp vụ (Domain Experts) phát triển một tiếng nói chung, loại bỏ tình trạng thất thoát tri thức.
+```
++------------------+         Tài liệu dịch / BA        +------------------+
+|  Domain Experts  |  ------------------------------>  | Software Devs    |
+| (Dùng từ nghiệp  |   (Thất thoát tri thức ở mỗi   | (Dùng từ kỹ thuật|
+|   vụ thực tế)    |         tầng dịch thuật)          |   Singleton/DB)  |
++------------------+                                   +------------------+
+                                     |
+                                     v  (Giải pháp DDD)
++-------------------------------------------------------------------------+
+|                  UBIQUITOUS LANGUAGE (NGÔN NGỮ CHUNG)                   |
+|   Cả hai bên cùng giao tiếp, viết tài liệu và code bằng MỘT ngôn ngữ   |
++-------------------------------------------------------------------------+
+```
+## II. Cấu trúc bài học trong Chương 2
+1. **[01. Rào cản Truyền thông & Thất thoát Tri thức](./01-business-people-and-software-engineers)**: Phân tích nguyên nhân khiến giao tiếp giữa Business People và Software Engineers bị sai lệch khi qua các tầng dịch thuật trung gian.
+2. **[02. Ngôn ngữ Thống nhất (Ubiquitous Language)](./02-ubiquitous-language)**: Định nghĩa khái niệm, các nguyên tắc loại bỏ từ ngữ kỹ thuật (technical jargon), cách áp dụng ngôn ngữ chung vào giao tiếp hàng ngày và mã nguồn.
+3. **[03. Domain Model & Glossary](./03-domain-model-and-glossary)**: Bản chất Mô hình nghiệp vụ (Domain Model) theo Rebecca Wirfs-Brock, cách lập Từ điển thuật ngữ (Glossary) và duy trì tài liệu sống (living documentation).
+4. **[04. Tóm tắt & Bài tập củng cố](./04-tom-tat)**: Tổng kết các quy tắc cốt lõi và hệ thống bài tập tình huống thực tế.
+<details>
+<summary><b>🔍 Trích dẫn kinh điển từ Alberto Brandolini</b></summary>
+
+Trong cộng đồng Domain-Driven Design, câu nói của Alberto Brandolini (tác giả phương pháp EventStorming) luôn là kim chỉ nam:  
+> *"It's developers' (mis)understanding, not domain experts' knowledge, that gets released in production."*  
+> *(Những gì được đưa lên Production chính là sự thấu hiểu (hoặc hiểu sai) của developer, chứ không phải kiến thức thực sự trong đầu domain expert.)*
+Nếu tri thức trong đầu Domain Expert đạt điểm 10, nhưng qua trao đổi Developer chỉ hiểu 6 và hiểu sai 2, thì phần mềm vận hành thực tế sẽ chạy theo logic 6+2 đó. Do đó, việc chủ động khám phá tri thức nghiệp vụ chính xác là nhiệm vụ hàng đầu của một Senior Architect.
+</details>

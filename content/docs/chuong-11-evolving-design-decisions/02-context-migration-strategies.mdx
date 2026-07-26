@@ -1,0 +1,73 @@
+---
+title: "11.2. Context Migration Strategies (Chiến Lược Di Chuyển Context)"
+description: "Các chiến lược dịch chuyển ranh giới Bounded Context, tiến hóa mối quan hệ trên Context Map và di chuyển dữ liệu an toàn không gián đoạn hệ thống."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt bài học" type="info">
+  Ranh giới của các `Bounded Context` và mối quan hệ giữa các đội ngũ phát triển (`Context Map`) không bao giờ cố định. Bài học này trình bày các chiến lược dịch chuyển ranh giới Context, tiến hóa mối quan hệ tích hợp và kỹ thuật di chuyển dữ liệu 0-downtime trong thực tế.
+</Callout>
+
+## I. Tái Cấu Trúc Ranh Giới Bounded Context
+Trong quá trình phát triển hệ thống, bạn sẽ đối mặt với 2 dạng tái cấu trúc ranh giới `Bounded Context`:
+```
+┌────────────────────────────────────────────────────────────────────────┐
+│ 1. TÁCH BOUNDED CONTEXT (Decomposition):                               │
+│ ┌───────────────────────────┐      ┌───────────────┐ ┌───────────────┐ │
+│ │ Monolithic Bounded Context│ ───► │ Context A     │ │ Context B     │ │
+│ └───────────────────────────┘      └───────────────┘ └───────────────┘ │
+├────────────────────────────────────────────────────────────────────────┤
+│ 2. HỢP NHẤT BOUNDED CONTEXT (Aggregation):                            │
+│ ┌───────────────┐ ┌───────────────┐      ┌───────────────────────────┐ │
+│ │ Context A     │ │ Context B     │ ───► │ Merged Bounded Context    │ │
+│ └───────────────┘ └───────────────┘      └───────────────────────────┘ │
+└────────────────────────────────────────────────────────────────────────┘
+```
+### 1. Phân tách Bounded Context (Decomposition)
+- **Khi nào nên dùng**:
+  - Khi một Bounded Context phình to phô ra, chứa quá nhiều Subdomains khác nhau.
+  - Khi quy mô nhóm phát triển tăng lên (từ 5 người thành 30 người), việc cùng sửa trên một codebase tạo ra nghẽn bế tắc giao tiếp.
+  - Khi các tính năng bên trong có chu kỳ phát hành (`Release Cycle`) và độ mở rộng (`Scalability`) khác biệt lớn.
+### 2. Hợp nhất Bounded Context (Aggregation)
+- **Khi nào nên dùng**:
+  - Khi phát hiện ranh giới Bounded Context bị chia quá nhỏ quá sớm (**Premature Decomposition**).
+  - Hai Bounded Contexts liên tục phải trao đổi dữ liệu với tần suất cực cao (Chatty Communication), bất kỳ thay đổi nào ở A cũng bắt buộc phải sửa ở B.
+---
+## II. Tiến Hóa Mối Quan Hệ Trên Context Map
+Mối quan hệ giữa hai Bounded Contexts (và 2 team tương ứng) sẽ tiến hóa theo sự trưởng thành của tổ chức:
+### 1. Từ Shared Kernel $\rightarrow$ Customer-Supplier / Separate Ways
+- **Bối cảnh**: Ban đầu 2 team dùng chung một thư viện code hoặc chung Database (`Shared Kernel`) để tiết kiệm thời gian.
+- **Sự tiến hóa**: Khi 2 team phát triển độc lập, việc đổi code thư viện chung tạo ra tranh chấp liên tục.
+- **Giải pháp**: Tách ranh giới thành mối quan hệ **Customer-Supplier** (Downstream định nghĩa hợp đồng API yêu cầu Upstream cung cấp) hoặc chọn **Separate Ways** (mỗi bên tự xây dựng giải pháp riêng).
+### 2. Từ Conformist $\rightarrow$ Anti-Corruption Layer (ACL)
+- **Bối cảnh**: Downstream Context phụ thuộc và tuân theo hoàn toàn mô hình dữ liệu của Upstream Context (`Conformist`).
+- **Sự tiến hóa**: Upstream Context bắt đầu refactor và thay đổi schema liên tục, làm gãy code của Downstream.
+- **Giải pháp**: Đặt một **Anti-Corruption Layer (ACL)** tại ranh giới của Downstream Context để chuyển đổi dữ liệu và cô lập tác động từ Upstream.
+---
+## III. Kỹ Thuật Di Chuyển Dữ Liệu Zero-Downtime (Modeling Migration Events)
+Khi dịch chuyển một Subdomain sang Bounded Context mới, thách thức lớn nhất là di chuyển dữ liệu lịch sử và dữ liệu thời gian thực mà không làm gián đoạn người dùng (**Zero-Downtime Data Migration**).
+```
+┌────────────────────────────────────────────────────────────────────────┐
+│                        DUAL-WRITE MIGRATION FLOW                       │
+│                                                                        │
+│   Client App ──► [New API Gateway] ───┬──► [Old Context DB] (Write 1)  │
+│                                       │                                │
+│                                       └──► [New Context DB] (Write 2)  │
+└────────────────────────────────────────────────────────────────────────┘
+```
+### Các bước thực thi chuẩn Senior Dev:
+1. **Bước 1: Triển khai Bounded Context Mới (Deploy New Context)**: Đẩy dịch vụ mới lên môi trường Production với cơ sở dữ liệu rỗng.
+2. **Bước 2: Ghi Kép (Dual-Write)**: Cấu hình API Gateway hoặc Application Layer để mỗi khi có request Ghi dữ liệu mới, ứng dụng sẽ ghi đồng thời vào cả Database Cũ và Database Mới.
+3. **Bước 3: Di chuyển Dữ liệu Lịch sử (Backfill Historical Data)**: Chạy một quy trình ngầm (Batch Job / Migration Script) để sao chép toàn bộ dữ liệu lịch sử từ DB Cũ sang DB Mới.
+4. **Bước 4: Xác minh Nhất quán (Data Verification)**: Chạy script đối soát (Reconciliation Tool) so sánh dữ liệu giữa 2 DB đảm bảo khớp 100%.
+5. **Bước 5: Chuyển Luồng Đọc (Switch Read Traffic)**: Chuyển luồng truy vấn Đọc dữ liệu sang Bounded Context mới.
+6. **Bước 6: Gỡ bỏ System Cũ (Deprecate Old System)**: Ngừng Dual-Write, tắt Database Cũ và thu hồi tài nguyên.
+---
+<details>
+<summary><b>🔍 Kỹ thuật nâng cao: Sử dụng Migration Events trong Event Sourcing (Bấm để xem)</b></summary>
+
+Khi di chuyển dữ liệu trong hệ thống `Event Sourcing`, bạn không thể chỉ đơn thuần copy bảng SQL.
+### Kỹ thuật Modeling Migration Events:
+- Thay vì sửa lại các sự kiện cũ trong quá khứ (vốn bất biến - Immutable), bạn phát xuất một sự kiện đặc biệt: `AccountMigratedToNewContextEvent`.
+- Sự kiện này chứa snapshot trạng thái cuối cùng của tài khoản tại Bounded Context cũ, cho phép Bounded Context mới khởi tạo Aggregate với trạng thái chính xác mà không cần replay toàn bộ lịch sử 10 năm trước.
+</details>

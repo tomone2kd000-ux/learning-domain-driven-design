@@ -1,0 +1,81 @@
+---
+title: "03. Từ EventStorming đến mô hình DDD"
+description: "Chuyển đổi kết quả workshop EventStorming thành các Artifacts thiết kế kiến trúc DDD như Aggregates, Bounded Contexts và Event-Sourced Domain Model."
+---
+
+<Callout title="Bản chất ứng dụng" type="info">
+Mặc dù sơ đồ dán giấy trên tường sau buổi EventStorming trông rất ấn tượng, nhưng giá trị lớn nhất của EventStorming không chỉ dừng lại ở bức tường giấy, mà chính là **tri thức được đồng bộ hóa** giữa các thành viên và khả năng chuyển đổi trực tiếp kết quả đó thành kiến trúc phần mềm DDD.
+</Callout>
+
+## I. Các biến thể của EventStorming (Variants)
+Tác giả Alberto Brandolini khẳng định EventStorming là một **khung hướng dẫn linh hoạt (guidance)** chứ không phải những quy tắc cứng nhắc. Tùy thuộc vào mục tiêu, bạn có thể áp dụng 2 biến thể chính:
+```text
++-----------------------------------------------------------------------+
+| 1. BIG PICTURE EVENTSTORMING                                         |
+| -> Phạm vi rộng toàn công ty / toàn hệ thống lớn                      |
+| -> Chạy Bước 1 đến Bước 4 (Events, Timelines, Pain Points, Pivotal)  |
+| -> Mục tiêu: Khám phá Ubiquitous Language & Phân chia Bounded Context |
++-----------------------------------------------------------------------+
+                                  |
+```
++-----------------------------------------------------------------------+
+| 2. PROCESS & DESIGN EVENTSTORMING                                    |
+| -> Phạm vi hẹp cho 1 quy trình / Bounded Context cụ thể              |
+| -> Chạy trọn vẹn cả 10 bước (Commands, Policies, Read Models, Agg)   |
+| -> Mục tiêu: Thiết kế chi tiết mã nguồn & Event-Sourced Model        |
++-----------------------------------------------------------------------+
+```text
+---
+## II. Khi nào nên và không nên áp dụng EventStorming?
+### 1. Các trường hợp lý tưởng để áp dụng (When to Use)
+- **Xây dựng Ubiquitous Language**: Khi Domain Experts và Developers nói hai ngôn ngữ khác nhau, workshop giúp đồng bộ từ vựng lập tức.
+- **Mô hình hóa quy trình nghiệp vụ mới**: Đảm bảo tất cả mọi người có cùng góc nhìn trước khi viết những dòng code đầu tiên.
+- **Khám phá Requirement mơ hồ**: Phát hiện sớm các kịch bản ngoại lệ, điểm mù nghiệp vụ mà tài liệu mô tả tính năng bỏ sót.
+- **Khôi phục tri thức Domain trong dự án Brownfield**: Trong các hệ thống legacy lâu năm nơi tài liệu đã thất lạc và người viết code ban đầu đã nghỉ việc, EventStorming giúp gom nhặt lại tri thức bị phân tán.
+- **Cải tiến quy trình nghiệp vụ**: Nhìn thấy toàn cục quy trình end-to-end giúp phát hiện ra các nút thắt cổ chai (bottlenecks) và khâu trung gian thừa thãi.
+- **Onboard thành viên mới**: Giúp Developer hoặc Product Manager mới hòa nhập và hiểu toàn bộ bức tranh nghiệp vụ chỉ trong vài giờ.
+### 2. Khi nào KHÔNG NÊN dùng EventStorming?
+EventStorming sẽ **lãng phí thời gian** nếu bài toán bạn đang giải quyết thuộc dạng đơn giản, hiển nhiên:
+- Các ứng dụng dạng CRUD đơn thuần (Create, Read, Update, Delete) không có logic phức tạp.
+- Các quy trình tuyến tính 1-2 bước không chứa bất kỳ quy tắc bất biến (Invariant) hay rẽ nhánh nghiệp vụ nào.
+---
+## III. Chuyển đổi kết quả EventStorming sang mô hình DDD
+Kết quả của một buổi EventStorming đầy đủ là bản vẽ kiến trúc tự nhiên nhất cho Domain-Driven Design:
+```
+graph LR
+    subgraph EventStorming Output
+        E[Domain Events]
+        C[Commands]
+        A[Aggregates]
+        P[Policies]
+        BC[Bounded Context Boundaries]
+    end
+    subgraph DDD Architecture Artifacts
+        E -->|Blueprint cho| ES[Event-Sourced Domain Model]
+        C -->|Mapping thành| CQRS_C[CQRS Command Side]
+        A -->|Trở thành| AGG[Domain Model Aggregates]
+        P -->|Mapping thành| SAGAS[Sagas / Process Managers]
+        BC -->|Trở thành| STRAT[Strategic Context Map]
+    end
+```text
+<details>
+<summary><b>Chi tiết: Mapping từng thành phần EventStorming sang Code</b></summary>
+
+### 1. Mapping sang Event-Sourced Domain Model
+Nếu bạn chọn mẫu thiết kế Event-Sourcing (Chương 7):
+- Toàn bộ các thẻ 🟠 **Orange Sticky Notes (Domain Events)** chính là danh sách Domain Event Schemas cần định nghĩa trong mã nguồn.
+- Thẻ 🟡 **Yellow Sticky Notes (Aggregates)** chính là Aggregate Roots quản lý việc phát ra các Event đó.
+### 2. Mapping sang CQRS Architecture (Chương 8)
+- Thẻ 🔵 **Blue Sticky Notes (Commands)** + 🟢 **Green Sticky Notes (Read Models)** tạo nên kiến trúc phân tách Command-Query (CQRS):
+  - Command Side xử lý ghi dữ liệu thông qua Aggregates.
+  - Query Side dựng các Read Models (Green Notes) tối ưu cho giao diện hiển thị.
+### 3. Mapping sang Sagas & Process Managers (Chương 9)
+- Thẻ 🟣 **Purple Sticky Notes (Policies)** dạng *"Whenever Event X happens, execute Command Y"* sẽ được cài đặt trực tiếp dưới dạng các **Event Handlers** hoặc **Sagas / Process Managers** để điều phối giao dịch phân tán giữa các Aggregates.
+</details>
+
+---
+## IV. Tóm tắt bài học
+- EventStorming cung cấp 2 chế độ: **Big Picture** (tầm nhìn chiến lược toàn hệ thống) và **Process Design** (thiết kế kỹ thuật chi tiết).
+- Đừng lãng phí EventStorming cho các ứng dụng CRUD quá đơn giản.
+- Kết quả của EventStorming khớp hoàn hảo với các mẫu thiết kế của DDD: từ **Aggregates, CQRS, Sagas** đến **Event-Sourced Domain Model**.```
+```

@@ -1,0 +1,89 @@
+---
+title: "15.3. Quy Tắc Thiết Kế & Tái Cấu Trúc EDA"
+description: "Nhận diện cạm bẫy Distributed Big Ball of Mud, phân tích 3 dạng Coupling trong EDA và áp dụng các heuristic thiết kế hệ thống phân tán chuẩn Senior Architect."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tổng quan bài học" type="info">
+  **15.3. Quy Tắc Thiết Kế & Tái Cấu Trúc EDA** — Bắn Event không đồng nghĩa với việc hệ thống của bạn đã được tháo gỡ phụ thuộc (decoupled). Bài học này vạch trần cạm bẫy "Distributed Big Ball of Mud", làm rõ 3 hình thái Coupling (Temporal, Functional, Implementation), đồng thời trang bị cho bạn 3 quy tắc kinh nghiệm (Design Heuristics) để xây dựng hệ thống hướng sự kiện vững chắc trước mọi sự cố vận hành.
+</Callout>
+
+## I. Cạm Bẫy Kiến Trúc: Distributed Big Ball of Mud
+Nhiều đội ngũ kỹ thuật lựa chọn **Event-Driven Architecture (EDA)** với niềm tin rằng bắn Event sẽ tự động giúp hệ thống trở nên tháo gỡ phụ thuộc (decoupled) và có thể mở rộng vô hạn. Tuy nhiên, việc áp dụng EDA thiếu nguyên tắc chỉ chuyển dời sự phức tạp từ code đồng bộ sang mạng lưới giao tiếp ngầm bất đồng bộ.
+Kết quả là hệ thống rơi vào thảm họa kiến trúc gọi là **Distributed Big Ball of Mud** (Thảm họa spaghetti code phân tán):
+- **Không ai nắm được bức tranh tổng thể**: Một hành động của người dùng kích hoạt một phản ứng dây chuyền hàng chục Event bắn qua lại không kiểm soát (Event Storm / Cascading Events).
+- **Đứt gãy luồng xử lý nhưng cực khó debug**: Rất khó truy vết ra nguyên nhân gốc rễ của sự cố do luồng điều khiển (control flow) bị phân tán khắp nơi.
+- **Sự phụ thuộc ẩn (Hidden Dependencies)**: Sửa code ở Service A vẫn làm sập Service B vì hai bên bị gắn kết chặt chẽ về dữ liệu hoặc chức năng qua Event schema.
+---
+## II. Phân Tích Các Dạng Coupling Trong EDA
+Để ngăn chặn cạm bẫy trên, Senior Architect cần nhận diện và kiểm soát 3 dạng **Coupling (Gắn kết)** trong hệ thống hướng sự kiện:
+```
+                          ┌──────────────────────────┐
+                          │   COUPLING TYPES IN EDA  │
+                          └────────────┬─────────────┘
+                                       │
+         ┌─────────────────────────────┼─────────────────────────────┐
+         ▼                             ▼                             ▼
+┌──────────────────┐          ┌──────────────────┐          ┌──────────────────┐
+│Temporal Coupling │          │Functional Coupling│          │ Implementation   │
+│                  │          │                  │          │     Coupling     │
+│(Gắn kết thời gian)│         │(Gắn kết chức năng)│         │(Gắn kết triển khai)│
+└──────────────────┘          └──────────────────┘          └──────────────────┘
+```
+### 1. Temporal Coupling (Gắn kết thời gian)
+Xảy ra khi quy trình xử lý đòi hỏi các thành phần phải phản hồi hoặc cùng online tại một mốc thời gian nhất định.
+- **Dấu hiệu**: Service A phát Event Notification và bắt buộc Service B phải xử lý và gọi lại API của Service A ngay lập tức. Nếu Service B offline, toàn bộ workflow của Service A bị đình trệ.
+- **Khắc phục**: Chuyển sang mô hình **Event-Carried State Transfer (ECST)** hoặc lưu trữ Message trong Queue dẻo dai (Durable Queue) để xử lý sau.
+### 2. Functional Coupling (Gắn kết chức năng)
+Xảy ra khi một thay đổi về logic nghiệp vụ ở Publisher bắt buộc kéo theo thay đổi ở Subscriber, hoặc khi Event rò rỉ luồng điều khiển nội bộ của Publisher.
+- **Dấu hiệu**: Event được đặt tên theo hành động tiếp theo của Subscriber thay vì mô tả sự kiện đã xảy ra ở Publisher (ví dụ phát event `GenerateInvoiceForOrder` thay vì `OrderPlaced`). Điều này biến Event thành một Command bọc vỏ Event!
+- **Khắc phục**: Đổi tên Event theo đúng thì quá khứ nghiệp vụ, trả quyền quyết định hành động về cho Subscriber.
+### 3. Implementation Coupling (Gắn kết triển khai)
+Xảy ra khi Event Schema bị ràng buộc trực tiếp vào cấu trúc cơ sở dữ liệu nội bộ (Database Tables/Entities) của Publisher.
+- **Dấu hiệu**: Khi Publisher refactor lại bảng trong DB hoặc đổi tên cột trong SQL, cấu trúc JSON Event bị đổi theo khiến tất cả Subscriber bị crash (break contract).
+- **Khắc phục**: Phân tách rõ giữa **Internal Domain Model** và **Published Language** (Event Contract công khai).
+---
+## III. Tái Cấu Trúc Tích Hợp Hướng Sự Kiện (Refactoring Integration)
+Khi hệ thống đã lỡ rơi vào trạng thái "Spaghetti Events" (các Event bắn chéo nhau gây vòng lặp), giải pháp tái cấu trúc bao gồm:
+1. **Chuyển từ Implicit Chain sang Explicit Orchestration (Saga / Process Manager)**:
+   Thay vì để Service A bắn event -> Service B nghe bắn event -> Service C nghe bắn event, hãy đưa một `Process Manager` đứng ra làm nhạc trưởng điều phối workflow.
+2. **Áp dụng Anti-Corruption Layer (ACL)**:
+   Subscriber sử dụng lớp ACL để chuyển đổi Event công khai từ bên ngoài thành Model sạch nội bộ, ngăn chặn sự thay đổi của Event Schema ảnh hưởng đến Domain Model bên trong.
+```mermaid
+graph TD
+    subgraph Publisher Context
+        A[Aggregate Root] -->|Internal Event| B[Outbox Publisher]
+        B -->|Translate to Published Language| C((Message Broker))
+    end
+    subgraph Subscriber Context
+        C --> D[Anti-Corruption Layer - ACL]
+        D -->|Translate to Local Model| E[Subscriber Application Logic]
+    end
+```
+---
+## IV. Các Quy Tắc Kinh Nghiệm Thiết Kế EDA (Event-Driven Design Heuristics)
+Dưới đây là 3 heuristic vàng được rút ra từ thực tế triển khai các hệ thống phân tán quy mô lớn:
+### 1. Assume the Worst (Luôn chuẩn bị cho tình huống xấu nhất)
+Hạ tầng mạng phân tán luôn có thể gặp sự cố. Bạn phải thiết kế phần mềm dựa trên giả định rằng:
+- Thông điệp có thể bị **mất**, bị **giao trùng lặp (duplicate delivery)**, hoặc **giao sai thứ tự (out-of-order delivery)**.
+- **Giải pháp**: Xây dựng **Idempotent Consumers** (xử lý trùng lặp dựa trên `event-id`), sử dụng **Dead Letter Queue (DLQ)** để hứng các tin nhắn lỗi, và kết hợp **Outbox Pattern** để đảm bảo tính nguyên tử (Atomicity) khi lưu DB và phát hành Event.
+### 2. Use Public and Private Events (Phân biệt Event Nội bộ và Công khai)
+- **Private Events**: Là các Event dùng nội bộ trong 1 Bounded Context (ví dụ Event Sourcing events). Chúng có thể thay đổi schema linh hoạt mà không làm ảnh hưởng đến dịch vụ bên ngoài.
+- **Public Events**: Là các Event phát hành ra ngoài cho các Bounded Context khác tiêu thụ. Chúng phải là một **Published Language** chính thức, có đánh phiên bản (Semantic Versioning), và được duy trì khả năng tương thích ngược (Backward Compatibility).
+### 3. Evaluate Consistency Requirements (Đánh giá tính nhất quán)
+- Đừng áp dụng **Eventual Consistency** (Nhất quán cuối cùng) cho những nơi bắt buộc phải tuân thủ **Strong Consistency** (Nhất quán mạnh / ACID trong 1 Aggregate).
+- Nếu hai thao tác đòi hỏi phải nhất quán tức thì trong cùng một giao dịch (Atomic Transaction), đó là dấu hiệu cho thấy chúng thuộc về **cùng một Aggregate** chứ không nên tách ra bắn Event giữa 2 service khác nhau.
+---
+<details>
+<summary><b>🔍 Phân tích chuyên sâu: Áp dụng Outbox Pattern để giải quyết bài toán Dual Write (Bấm để xem)</b></summary>
+
+### Vấn đề "Dual Write Problem"
+Khi bạn xử lý một business request:
+1. Lưu bản ghi vào Database (SQL `COMMIT`).
+2. Bắn Event lên Message Broker (`broker.publish(event)`).
+Nếu bước 1 thành công nhưng bước 2 thất bại (Broker nghẽn mạng), dữ liệu DB đã đổi nhưng các service khác không hề biết -> **Mất nhất quán dữ liệu nghiêm trọng!**
+### Giải pháp: Transactional Outbox Pattern
+- Tạo một bảng `outbox` ngay trong Database nghiệp vụ.
+- Trong cùng một SQL Transaction, vừa lưu dữ liệu nghiệp vụ, vừa insert 1 bản ghi vào bảng `outbox`.
+- Một tiến trình phụ (Outbox Relay / Debezium CDC) sẽ đọc bảng `outbox` này và đẩy lên Message Broker. Điều này đảm bảo Event chắc chắn được phát đi nếu DB transaction thành công.
+</details>

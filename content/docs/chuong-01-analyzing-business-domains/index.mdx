@@ -1,0 +1,36 @@
+---
+title: "Mở đầu & Tổng quan Chương 1: Phân tích Miền Nghiệp vụ"
+description: "Tổng quan về Phân tích Miền Nghiệp vụ (Analyzing Business Domains) trong Domain-Driven Design"
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt chương" type="info">
+  Chương 1 mở đầu cho phần **Strategic Design** (Thiết kế Chiến lược) trong Domain-Driven Design (DDD). Để xây dựng một phần mềm thành công, kỹ sư phần mềm không thể chỉ cắm đầu vào code mà phải thấu hiểu sâu sắc môi trường hoạt động của doanh nghiệp: **Business Domain** (Miền nghiệp vụ) là gì, lợi thế cạnh tranh của doanh nghiệp nằm ở đâu, và các **Subdomain** (Phân miền nghiệp vụ / Nghiệp vụ con) đóng vai trò gì trong bức tranh tổng thể.
+</Callout>
+
+## I. Tại sao Kỹ sư Phần mềm cần Phân tích Miền Nghiệp vụ?
+Một dự án phần mềm không bao giờ đứng biệt lập một mình. Nó được sinh ra để phục vụ các mục tiêu nghiệp vụ cụ thể của doanh nghiệp: gia tăng doanh thu, tối ưu hóa chi phí, tự động hóa quy trình hoặc tạo ra lợi thế cạnh tranh khác biệt trên thị trường. 
+Nhiều lập trình viên thường sa vào cái bẫy "tối ưu hóa kỹ thuật" (technical optimization) mà quên mất một thực tế phũ phàng: **Nếu phần mềm giải quyết sai bài toán nghiệp vụ, thì dù code có sạch, kiến trúc có hoàn hảo hay dùng công nghệ tân tiến đến đâu, hệ thống đó vẫn là một sản phẩm thất bại.**
+```
++-----------------------------------------------------------------------+
++                            BUSINESS DOMAIN                            +
+|  +-------------------+  +--------------------+  +------------------+  |
+|  |   Core Subdomain  |  | Supporting Subdomain| | Generic Subdomain|  |
+|  | (Lợi thế cạnh tranh)|  | (Hỗ trợ vận hành)  | | (Giải pháp chung)| |
+|  +-------------------+  +--------------------+  +------------------+  |
++-----------------------------------------------------------------------+
+```
+## II. Cấu trúc bài học trong Chương 1
+Chương này bao gồm 4 bài học chuyên sâu giúp bạn trang bị tư duy Strategic Design ở cấp độ doanh nghiệp:
+1. **[01. Business Domain là gì?](./01-what-is-a-business-domain)**: Định nghĩa về Business Domain, mục tiêu cốt lõi và mối liên hệ với kiến trúc phần mềm.
+2. **[02. Phân loại Subdomain](./02-subdomains-classification)**: Phân tích 3 loại phân miền nghiệp vụ: `Core Subdomain`, `Supporting Subdomain`, và `Generic Subdomain`, cùng chiến lược phân bổ nguồn lực kỹ thuật tối ưu.
+3. **[03. Ví dụ Phân tích Domain Thực tế](./03-domain-analysis-examples)**: Phân tích case study thực tế (Gigmaster, BusVNext) và xác định vai trò then chốt của Domain Expert.
+4. **[04. Tóm tắt & Bài tập củng cố](./04-tom-tat)**: Tổng kết các nguyên lý quan trọng và hệ thống bài tập tình huống thực tế.
+<details>
+<summary><b>🔍 Phân tích sâu từ Senior Architect: Tư duy Strategic Design vs Tactical Design</b></summary>
+
+Domain-Driven Design được chia làm hai trụ cột chính:
+- **Strategic Design (Thiết kế Chiến lược)**: Trả lời cho câu hỏi **"Xây dựng cái gì và tại sao?"** (What & Why). Tập trung vào việc khoanh vùng ranh giới hệ thống, xây dựng Ubiquitous Language và xác định mối quan hệ giữa các phân miền nghiệp vụ.
+- **Tactical Design (Thiết kế Chiến thuật)**: Trả lời cho câu hỏi **"Xây dựng như thế nào bằng code?"** (How). Áp dụng các mẫu thiết kế cụ thể như Entity, Value Object, Aggregate, Repository, Event Sourcing...
+Một Senior Architect luôn bắt đầu bằng Strategic Design để làm rõ bài toán nghiệp vụ trước khi quyết định viết bất kỳ dòng code Tactical nào.
+</details>

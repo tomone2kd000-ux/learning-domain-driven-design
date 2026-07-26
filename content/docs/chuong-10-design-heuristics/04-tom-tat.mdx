@@ -1,0 +1,69 @@
+---
+title: "10.4. Tóm tắt & Bài tập ôn tập Chương 10"
+description: "Tổng kết các nguyên tắc kinh nghiệm thiết kế (Design Heuristics) trong DDD, ma trận tra cứu nhanh và bộ câu hỏi củng cố kiến thức."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt chương" type="info">
+  Chương 10 đã trang bị cho bạn hệ thống **Design Heuristics** — những quy tắc kinh nghiệm thực tiễn giúp kết nối mạch lạc giữa Thiết kế Chiến lược (`Strategic Design`) và Thiết kế Chiến thuật (`Tactical Design`). Nhờ làm chủ các heuristics này, bạn có thể đưa ra quyết định kiến trúc chính xác, tránh được bẫy Over-engineering hoặc Under-engineering.
+</Callout>
+
+## I. Ma Trận Tra Cứu Heuristics Nhanh (Cheat Sheet)
+| Subdomain Type | Business Logic Pattern | Architectural Pattern | Testing Strategy |
+| :--- | :--- | :--- | :--- |
+| **Generic Subdomain** | SaaS / Off-the-shelf / Active Record | Layered Architecture / Vendor API Adapter | Integration Testing |
+| **Supporting Subdomain** | Transaction Script / Active Record | Layered Architecture | Integration Testing Focus |
+| **Core Subdomain** (Standard) | Domain Model | Ports & Adapters (Hexagonal) | Classic Unit Test Pyramid |
+| **Core Subdomain** (Audit/Time-travel) | Event-Sourced Domain Model | CQRS Pattern | Event/Projection Testing |
+---
+## II. Quy Trình Ra Quyết Định Kiến Trúc 4 Bước
+```
+┌────────────────────────────────────────────────────────┐
+│  Bước 1: Xác định Loại Subdomain (Core/Support/Generic)│
+└───────────────────────────┬────────────────────────────┘
+                            ▼
+┌────────────────────────────────────────────────────────┐
+│  Bước 2: Lựa chọn Mẫu Triển Khai Logic Nghiệp Vụ       │
+└───────────────────────────┬────────────────────────────┘
+                            ▼
+┌────────────────────────────────────────────────────────┐
+│  Bước 3: Chọn Mẫu Kiến Trúc Codebase Tương Thích       │
+└───────────────────────────┬────────────────────────────┘
+                            ▼
+┌────────────────────────────────────────────────────────┐
+│  Bước 4: Thiết Lập Chiến Lược Kiểm Thử (Testing)       │
+└───────────────────────────┬────────────────────────────┘
+```
+---
+## III. Câu Hỏi Củng Cố Kiến Thức (Quiz & Discussion)
+<details>
+<summary><b>❓ Câu 1: Định nghĩa chuẩn xác về "Design Heuristic" trong thiết kế phần mềm là gì? (Bấm để xem câu trả lời)</b></summary>
+
+**Đáp án & Giải thích:**
+- Một **Design Heuristic** (nguyên tắc kinh nghiệm hay quy tắc "ngón tay cái" - Rule of Thumb) là một phương pháp tiếp cận không cam kết mang lại giải pháp tối ưu tuyệt đối 100% về mặt lý thuyết toán học trong mọi kịch bản, nhưng nó đủ tốt, thực tế và cực kỳ hiệu quả để giúp các kỹ sư ra quyết định nhanh chóng và chính xác trong thực tiễn phát triển phần mềm.
+</details>
+
+<details>
+<summary><b>❓ Câu 2: Đối với một Supporting Subdomain, cặp mẫu thiết kế nghiệp vụ và kiến trúc nào là sự kết hợp tối ưu nhất? (Bấm để xem câu trả lời)</b></summary>
+
+**Đáp án & Giải thích:**
+- **Business Logic**: `Transaction Script` hoặc `Active Record`.
+- **Architectural Pattern**: `Layered Architecture`.
+- **Lý do**: Supporting Subdomains có logic nghiệp vụ đơn giản và không tạo ra lợi thế cạnh tranh cốt lõi. Việc áp dụng Layered Architecture giúp giữ cho hệ thống đơn giản, dễ duy trì mà không tốn công sức xây dựng các Abstraction Layer đắt đỏ.
+</details>
+
+<details>
+<summary><b>❓ Câu 3: Mẫu kiến trúc nào là sự kết hợp hoàn hảo nhất cho một Core Subdomain sử dụng Event-Sourced Domain Model? (Bấm để xem câu trả lời)</b></summary>
+
+**Đáp án & Giải thích:**
+- **CQRS Pattern (Command-Query Responsibility Segregation)**.
+- **Lý do**: Trong Event Sourcing, dữ liệu được lưu trữ dưới dạng luồng sự kiện (`Append-Only Event Stream`). Việc truy vấn trực tiếp trên Event Store rất chậm và phức tạp. CQRS giải quyết vấn đề này bằng cách tạo ra luồng Đọc (`Query Model`) độc lập với các Read DB đã được chiếu sẵn (`Projected`).
+</details>
+
+<details>
+<summary><b>❓ Câu 4: Sự khác biệt về chiến lược kiểm thử giữa Layered Architecture và Ports & Adapters là gì? (Bấm để xem câu trả lời)</b></summary>
+
+**Đáp án & Giải thích:**
+- **Layered Architecture**: Do logic nghiệp vụ phụ thuộc trực tiếp vào Data Access Layer/Database, việc viết Unit Test thuần túy rất khó khăn. Do đó, chiến lược kiểm thử tập trung mạnh vào **Integration Testing** (kiểm thử tích hợp với Database thật).
+- **Ports & Adapters**: Nhờ áp dụng Đảo ngược phụ thuộc (DIP), Core Domain hoàn toàn độc lập khỏi Infrastructure. Chiến lược kiểm thử tuân theo **Classic Unit Testing Pyramid**, nơi 70% số lượng test là các **Unit Tests** siêu nhanh chạy trực tiếp trên bộ nhớ mà không cần kết nối Database hay mạng.
+</details>

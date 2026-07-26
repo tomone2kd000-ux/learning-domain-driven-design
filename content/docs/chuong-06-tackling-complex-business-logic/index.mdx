@@ -1,0 +1,47 @@
+---
+title: "Mở đầu & Tổng quan Chương 6: Xử lý Business Logic Phức tạp"
+description: "Giới thiệu về mẫu thiết kế Domain Model và các khối dựng Tactical DDD để giải quyết độ phức tạp nghiệp vụ."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt bài học" type="info">
+  **Chương 6** đưa chúng ta bước vào trái tim của Domain-Driven Design: xử lý các bài toán nghiệp vụ phức tạp bằng mẫu thiết kế **Domain Model** và các khối dựng Tactical DDD bao gồm `Value Object`, `Entity`, `Aggregate`, `Domain Event` và `Domain Service`.
+</Callout>
+
+## I. Bối Cảnh Lịch Sử & Sự Ra Đời Của Domain Model
+Mẫu thiết kế **Domain Model** lần đầu tiên được định nghĩa bởi Martin Fowler trong cuốn sách kinh điển *Patterns of Enterprise Application Architecture (PoEAA)*. Trong cuốn sách đó, Fowler đã kết luận: *"Eric Evans đang viết một cuốn sách chuyên sâu về xây dựng Domain Model."*
+Cuốn sách mà Fowler nhắc tới chính là tác phẩm nền tảng *Domain-Driven Design: Tackling Complexity in the Heart of Software* của Eric Evans. Evans đã giới thiệu một bộ công cụ thực thi (Tactical DDD) gồm: `Value Object`, `Entity`, `Aggregate`, `Repository`, `Domain Service`... để kết nối chặt chẽ mã nguồn với mô hình nghiệp vụ thực tế.
+```
+Martin Fowler (PoEAA) ──► Định nghĩa khái niệm Domain Model Pattern
+                                  │
+                                  ▼
+Eric Evans (DDD)       ──► Phát triển các Tactical Building Blocks
+                            (Aggregate, Entity, Value Object, Repository...)
+```
+---
+## II. Ví Dụ Bài Toán Chi Phí & Quy Tắc Nghiệp Vụ Phức Tạp
+Thay vì chỉ thực hiện các thao tác CRUD đơn giản như ở Chương 5, bài toán của **Domain Model** phải đối mặt với các chuyển đổi trạng thái phức tạp, các ràng buộc nghiệp vụ chồng chéo và các **Invariants** (ràng buộc toàn vẹn luôn luôn phải được bảo vệ).
+<details>
+<summary><b>📋 Bài toán thực tế: Hệ thống Quản lý Support Ticket (WolfDesk)</b></summary>
+
+Hãy xem xét tập hợp các quy tắc nghiệp vụ điều khiển vòng đời của một Support Ticket:
+1. **Khách hàng** mở Support Ticket mô tả sự cố họ gặp phải.
+2. Cả khách hàng và **Support Agent** đều có thể gửi tin nhắn phản hồi. Toàn bộ lịch sử trao đổi được ghi nhận trong Ticket.
+3. Mỗi Ticket có mức độ ưu tiên: *Low, Medium, High, Urgent*.
+4. Agent phải phản hồi trong một khoảng thời gian cam kết (**SLA**) phụ thuộc vào độ ưu tiên.
+5. Nếu Agent không phản hồi đúng hạn SLA, khách hàng có quyền **Escalate (Leo thang)** Ticket lên Quản lý (Manager).
+6. Khi Ticket bị leo thang (**Escalated**), hạn phản hồi của Agent bị giảm ngay **33%**.
+7. Nếu Agent không mở Ticket đã leo thang trong vòng **50%** thời gian hạn định còn lại, Ticket sẽ tự động **tái phân công (Auto-reassign)** cho một Agent khác.
+8. Ticket tự động đóng nếu khách hàng không phản hồi trong **7 ngày**.
+9. **Ràng buộc toàn vẹn (Invariant):** Ticket đã bị Escalate tuyệt đối **KHÔNG ĐƯỢC** đóng tự động hoặc đóng bởi Agent; nó chỉ có thể đóng bởi Khách hàng hoặc Quản lý của Agent!
+</details>
+
+Nếu cố gắng triển khai tập hợp quy tắc trên bằng **Transaction Script** hoặc **Active Record**, mã nguồn sẽ nhanh chóng biến thành một "ma trận" `if-else` lộn xộn, rò rỉ logic và cực kỳ dễ sinh ra lỗi sai lệch dữ liệu.
+---
+## III. Cấu Trúc Nội Dung Chương 6
+Chương 6 sẽ chia nhỏ và đi sâu vào từng khối dựng cốt lõi:
+- **Bài 01: Domain Model Pattern** — Tư duy đối tượng hóa nghiệp vụ và cách đưa Ubiquitous Language vào mã nguồn.
+- **Bài 02: Value Objects & Entities** — Phân biệt đối tượng bất biến theo giá trị (Value Object) và đối tượng định danh theo vòng đời (Entity).
+- **Bài 03: Aggregates & Invariants** — Ranh giới giao dịch, bảo vệ Invariants và khóa lạc quan (Optimistic Concurrency Control).
+- **Bài 04: Repository Pattern & Domain Services** — Trừu tượng hóa truy cập dữ liệu và xử lý logic liên-Aggregate.
+- **Bài 05: Tóm tắt & Bài tập** — Tổng kết tư duy kiến trúc và giải chi tiết các câu hỏi củng cố.

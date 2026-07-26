@@ -1,0 +1,58 @@
+---
+title: "01. Bản đồ Ngữ cảnh (Context Map Overview)"
+description: "Tìm hiểu Context Map - công cụ trực quan hóa bức tranh tổng thể về ranh giới Bounded Context và các mối quan hệ tích hợp."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Điểm cốt lõi" type="info">
+  **Context Map** (Bản đồ liên kết ngữ cảnh / Bản đồ ranh giới) là sơ đồ trực quan hóa toàn bộ hệ thống phần mềm dưới góc nhìn **Strategic Design**. Nó mô tả rõ tất cả các **Bounded Context**, ranh giới mô hình và bản chất mối quan hệ tích hợp (kỹ thuật & con người) giữa các đội ngũ phát triển.
+</Callout>
+
+## I. Context Map Là Gì?
+Trong một dự án quy mô lớn có hàng chục Bounded Context, nếu không có một sơ đồ kiến trúc tổng quan, các lập trình viên sẽ dễ sa vào tình trạng "thấy cây mà không thấy rừng".
+**Context Map** đóng vai trò như một bản đồ địa chính của hệ thống. Nó giải đáp các câu hỏi kiến trúc cốt lõi:
+- Hệ thống được cấu thành từ bao nhiêu Bounded Context?
+- Ai cung cấp dữ liệu cho ai (Upstream vs Downstream)?
+- Các đội ngũ phối hợp bình đẳng hay phụ thuộc một chiều?
+- Nơi nào đang xảy ra tình trạng ô nhiễm mô hình hoặc tích tụ nợ kỹ thuật tích hợp?
+```
++-------------------------------------------------------------------------+
+|                        VÍ DỤ BẢN ĐỒ CONTEXT MAP                         |
+|                                                                         |
+|  +-------------------+       (P) Partnership      +------------------+  |
+|  |  Order Context    | <------------------------> | Inventory Context|  |
+|  +-------------------+                            +------------------+  |
+|            | (U - Upstream)                                             |
+|            |                                                            |
+|            | (OHS / Published Language)                                 |
+|            v (D - Downstream)                                           |
+|  +-------------------------------------------------------------------+  |
+|  | Billing Context (ACL - Anti-Corruption Layer)                     |  |
+|  +-------------------------------------------------------------------+  |
++-------------------------------------------------------------------------+
+```
+---
+## II. Các Khái Niệm & Ký Hiệu Trên Context Map
+### 1. Upstream (U) và Downstream (D)
+- **Upstream (U - Bên cung cấp)**: Bounded Context đóng vai trò cung cấp dữ liệu hoặc dịch vụ. Các thay đổi về API ở Upstream có thể làm ảnh hưởng hoặc làm hỏng (break) tích hợp phía Downstream.
+- **Downstream (D - Bên tiêu thụ)**: Bounded Context tiêu thụ dữ liệu hoặc dịch vụ từ Upstream. Phải phụ thuộc vào nhịp độ và chuẩn API của Upstream.
+### 2. Các Ký Hiệu Mẫu Hình Tích Hợp
+- **P (Partnership)**: Hai team phối hợp bình đẳng, cùng thảo luận và điều chỉnh API.
+- **SK (Shared Kernel)**: Hai Bounded Context dùng chung một phần nhỏ của mô hình mã nguồn hoặc DB schema.
+- **CF (Conformist)**: Bên Downstream chấp nhận tuân thủ hoàn toàn mô hình do Upstream ban hành.
+- **OHS (Open-Host Service)**: Bên Upstream cung cấp API mở rộng kèm giao thức công khai (Published Language).
+- **ACL (Anti-Corruption Layer)**: Bên Downstream dựng lớp dịch ngược để chống ô nhiễm mô hình nội bộ.
+- **SW (Separate Ways)**: Hai context cắt đứt tích hợp, vận hành hoàn toàn độc lập.
+---
+## III. Vai Trò Của Context Map Trong Dự Án
+1. **Giao tiếp kiến trúc chiến lược**: Giúp các Giám đốc Kỹ thuật (CTO), Architect và Team Lead có chung một bức tranh toàn cảnh về hạ tầng hệ thống của doanh nghiệp.
+2. **Quản lý rủi ro khi refactor**: Nhìn vào Context Map, bạn biết chính xác nếu thay đổi API ở Bounded Context A thì những Bounded Context Downstream nào sẽ chịu tác động.
+3. **Phản ánh thực tế hiện trạng (Current State Map)**: Context Map phải vẽ lại **thực tế những gì đang chạy trên Production**, bao gồm cả các kết nối "bẩn" hay nợ kỹ thuật, chứ không phải vẽ một sơ đồ ảo tưởng hoàn hảo trên bản vẽ.
+<details>
+<summary><b>🔍 Lời khuyên Senior Architect: Bảo trì Context Map như Living Document</b></summary>
+
+Một sai lầm phổ biến là vẽ sơ đồ Context Map rất đẹp trong slide trình chiếu rồi bỏ quên nó sau vài tháng.
+Context Map phải được coi là một **tài liệu thực thi sống (Living Document)**:
+- Lưu trữ sơ đồ (dưới dạng Mermaid.js hoặc C4 Model) ngay trong Git repository chính của dự án.
+- Mỗi khi có sự thay đổi về giao thức tích hợp hoặc thêm Bounded Context mới, PR chỉ được duyệt (approve) khi đã cập nhật sơ đồ Context Map tương ứng.
+</details>

@@ -1,0 +1,104 @@
+---
+title: "Mẫu Thiết Kế Active Record"
+description: "Phân tích mẫu thiết kế Active Record, kết hợp giữa cấu trúc dữ liệu quan hệ và thao tác CRUD, phân biệt với Anemic Domain Model."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt bài học" type="info">
+  **Active Record** được sử dụng khi logic nghiệp vụ vẫn ở mức tương đối đơn giản nhưng cấu trúc dữ liệu bắt đầu phức tạp hơn (ví dụ: quan hệ 1-N, N-N giữa các bảng). Mô hình này đóng gói một bản ghi cơ sở dữ liệu thành một đối tượng trong bộ nhớ bao gồm cả dữ liệu lẫn các phương thức truy vấn / lưu trữ CRUD.
+</Callout>
+
+## I. Khái Niệm Active Record
+Theo định nghĩa của Martin Fowler trong *Patterns of Enterprise Application Architecture*:
+> *"An object that wraps a row in a database table or view, encapsulates the database access, and adds domain logic on that data."*  
+> *(Một đối tượng bọc một dòng trong bảng hoặc view của cơ sở dữ liệu, đóng gói việc truy cập cơ sở dữ liệu và bổ sung logic domain trên dữ liệu đó).*
+Khi ứng dụng xử lý các cấu trúc dữ liệu có quan hệ phức tạp (phân cấp, 1-N, N-N), việc sử dụng **Transaction Script** thuần túy sẽ khiến mã nguồn bị lặp lại ở khắp nơi đối với các thao tác đọc/ghi và ánh xạ (mapping) dữ liệu từ DB sang bộ nhớ.
+```mermaid
+classDiagram
+    class UserActiveRecord {
+        +Guid Id
+        +string Name
+        +string Email
+        +List~Role~ Roles
+        +Save()
+        +Delete()
+        +static FindById(id)
+    }
+    UserActiveRecord ..> Database : Direct CRUD Access
+```
+---
+## II. Triển Khai (Implementation)
+Mỗi cấu trúc dữ liệu phức tạp sẽ được đại diện bởi một đối tượng **Active Record**. 
+Đối tượng này chịu trách nhiệm:
+1. Đại diện cho dữ liệu trong bộ nhớ (In-memory representation).
+2. Thực thi các thao tác dữ liệu CRUD cơ bản (`Save()`, `Delete()`, `FindById()`).
+3. Thực hiện kiểm tra tính hợp lệ dữ liệu đầu vào cơ bản (như định dạng email, độ dài chuỗi...).
+Trong mô hình này, **Transaction Script** vẫn đóng vai trò điều phối logic ở cấp cao hơn, nhưng thay vì tự viết SQL/Query thủ công, nó thao tác trực tiếp trên các đối tượng Active Record.
+<details>
+<summary><b>💻 Ví dụ code: Thao tác Transaction Script trên Active Record</b></summary>
+
+```csharp
+public class CreateUserScript
+{
+    private readonly IDatabase _db;
+    public CreateUserScript(IDatabase db)
+    {
+        _db = db;
+    }
+    public void Execute(UserDetailsDto userDetails)
+    {
+try
+        {
+            _db.StartTransaction();
+            // Khởi tạo đối tượng Active Record
+            var user = new UserActiveRecord();
+            user.Name = userDetails.Name;
+            user.Email = userDetails.Email;
+            // Thực thi lưu dữ liệu trực tiếp thông qua Active Record
+            user.Save();
+            _db.Commit();
+        }
+catch
+        {
+            _db.Rollback();
+            throw;
+        }
+    }
+}
+```
+</details>
+
+---
+## III. Active Record vs Anemic Domain Model
+Một chủ đề tranh luận phổ biến là mối quan hệ giữa **Active Record** và **Anemic Domain Model** (Mô hình miền thiếu máu).
+- Trong **Active Record**, các lớp dữ liệu chủ yếu chứa thông tin trạng thái với các `public getter` và `setter` mở cho bên ngoài thao tác, trong khi logic điều phối quy trình nằm ở bên ngoài (trong Transaction Script).
+- Do đó, về mặt hình thức, Active Record trông rất giống một Anemic Domain Model.
+```text
+┌─────────────────────────────────────────────────────────────┐
+│                    Active Record Object                     │
+│  - Properties: Public Getters / Setters                     │
+│  - Logic: Basic CRUD + Validation                           │
+└──────────────────────────────┬──────────────────────────────┘
+                               │ Manipulated by
+┌──────────────────────────────▼──────────────────────────────┐
+│                    Transaction Script                       │
+│  - Procedural Business Logic Orchestration                  │
+└─────────────────────────────────────────────────────────────┘
+```
+<details>
+<summary><b>🔍 Phân tích của Senior Dev: Xem Active Record là công cụ, không phải Antipattern tiêu cực!</b></summary>
+
+Nhiều tài liệu DDD xem Anemic Domain Model là một antipattern tệ hại. Tuy nhiên, góc nhìn thực tế của Senior Architect cho thấy:
+1. **Đúng ngữ cảnh:** Nếu hệ thống chỉ làm nhiệm vụ CRUD đơn giản (Supporting Subdomain hoặc Generic Subdomain), Active Record giúp phát triển cực nhanh, tận dụng tối đa sức mạnh của các ORM hiện đại (như Entity Framework Core, Hibernate, TypeORM).
+2. **Sai ngữ cảnh:** Nếu áp dụng Active Record cho một **Core Subdomain** với hàng loạt quy tắc nghiệp vụ chồng chéo (Invariants), việc để lộ public setters sẽ làm mất khả năng đóng gói (Encapsulation), khiến logic nghiệp vụ bị rò rỉ và rải rác khắp nơi trong codebase.
+Do đó, Active Record không hề xấu. Sự thất bại chỉ xảy ra khi áp dụng sai công cụ cho sai bài toán!
+</details>
+
+---
+## IV. So Sánh Transaction Script & Active Record
+| Tiêu chí | Transaction Script | Active Record |
+| :--- | :--- | :--- |
+| **Độ phức tạp dữ liệu** | Phẳng, đơn giản (bản ghi rời rạc). | Cấu trúc dữ liệu có quan hệ (1-N, N-N, cây object). |
+| **Cách truy cập DB** | Trực tiếp qua SQL / Query Runner. | Đóng gói trong các phương thức CRUD của đối tượng. |
+| **Ranh giới đóng gói** | Nằm ở cấp thủ tục (Procedure). | Nằm ở cấp đối tượng dữ liệu + thủ tục điều phối. |
+| **Trường hợp áp dụng** | ETL, Import/Export, Thao tác độc lập. | Ứng dụng CRUD, Quản trị nội dung (CMS), Admin portal. |

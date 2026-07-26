@@ -1,0 +1,100 @@
+---
+title: "8.3. Mẫu CQRS (Command-Query Responsibility Segregation)"
+description: "Phân tích mẫu kiến trúc CQRS: tách biệt luồng Ghi và Đọc, Polyglot Persistence, cơ chế Projections và chiến lược áp dụng với Event Sourcing."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt bài học" type="info">
+  **CQRS (Command-Query Responsibility Segregation)** tách biệt hoàn toàn mô hình xử lý thay đổi trạng thái (`Command Model`) và mô hình truy vấn dữ liệu (`Query Model`). Mô hình này cho phép tối ưu hóa độc lập hiệu năng, khả năng mở rộng (scalability) và mô hình lưu trữ dữ liệu cho từng luồng thao tác.
+</Callout>
+
+## I. Nguồn Gốc Và Khái Niệm Cốt Lõi
+Mẫu thiết kế CQRS xuất phát từ nguyên lý **CQS (Command-Query Separation)** của Bertrand Meyer:
+> *"Một phương thức chỉ nên là một Command (thực thi thay đổi trạng thái và không trả về dữ liệu) hoặc một Query (trả về dữ liệu và không gây ra tác dụng phụ - Side Effect)."*
+Greg Young đã nâng tầm nguyên lý này lên cấp độ Kiến trúc hệ thống (**CQRS**): Tách biệt hoàn toàn Data Model và Kiến trúc của phần **Ghi (Write Side)** và phần **Đọc (Read Side)**.
+```
+                        ┌────────────────────────┐
+                        │      Client / UI       │
+                        └───┬────────────────┬───┘
+                            │                │
+                   Commands │                │ Queries
+                            ▼                ▼
+                ┌───────────────┐        ┌───────────────┐
+                │ Command Model │        │  Query Model  │
+                └───────┬───────┘        └───────┬───────┘
+                        │                        │
+                        ▼                        ▼
+                ┌───────────────┐        ┌───────────────┐
+                │ Write DB (3NF)│        │ Read DB (NoSQL│
+                └───────┬───────┘        └───────────────┘
+                        │                        ▲
+                        └─────► Projections ─────┘
+                            (Events / Worker)
+```
+---
+## II. Phân Tách Command Model Và Query Model
+### 1. Command Model (Write Side)
+- **Trách nhiệm**: Xử lý tất cả các yêu cầu làm thay đổi trạng thái của hệ thống (`CreateOrder`, `PayInvoice`, `CancelSubscription`).
+- **Nhiệm vụ cốt lõi**: Bảo vệ các quy tắc nghiệp vụ (`Invariants`) và nhất quán dữ liệu (`Consistency Boundary`).
+- **Đặc điểm**:
+  - Dữ liệu được tải dưới dạng các **Aggregates** đầy đủ logic.
+  - Thường lưu trữ ở dạng chuẩn hóa (Normalized Data - 3NF) hoặc dạng chuỗi sự kiện (**Event Store**).
+  - Yêu cầu độ nhất quán cao (`Strong Consistency`).
+### 2. Query Model (Read Side)
+- **Trách nhiệm**: Xử lý các yêu cầu đọc dữ liệu để hiển thị giao diện, báo cáo hoặc tìm kiếm (`GetProductDetails`, `SearchOrdersByCustomer`).
+- **Nhiệm vụ cốt lõi**: Phản hồi dữ liệu nhanh nhất có thể.
+- **Đặc điểm**:
+  - Dữ liệu được phi chuẩn hóa (Denormalized Data) sẵn sàng cho việc hiển thị (UI-ready DTOs).
+  - Không chứa bất kỳ quy tắc nghiệp vụ phức tạp nào (`No Business Logic`).
+  - Thường lưu trữ ở dạng Flat Tables, Key-Value Store, Document DB hoặc Search Indexing (Elasticsearch, Redis).
+---
+## III. Polyglot Persistence Và Cơ Chế Projections
+### 1. Polyglot Persistence (Đa mô hình lưu trữ)
+Nhờ tách biệt Write Model và Read Model, bạn không bị buộc phải ép cả hai luồng dùng chung một cơ sở dữ liệu.
+- **Write DB**: Chọn RDBMS (PostgreSQL) đảm bảo thuộc tính `ACID`, hoặc `EventStoreDB` cho Event Sourcing.
+- **Read DB**: Chọn `Elasticsearch` cho Full-text search, `Redis` cho Caching, hoặc `MongoDB` cho Document Lookup.
+### 2. Projections (Cơ chế chiếu dữ liệu)
+Projections là quá trình lắng nghe các thay đổi từ **Command Model** (hoặc các Domain Events) để cập nhật và tạo mới dữ liệu cho **Query Model**.
+Có 2 chiến lược chiếu dữ liệu chính:
+| Đặc điểm | Synchronous Projection (Đồng bộ) | Asynchronous Projection (Bất đồng bộ) |
+| :--- | :--- | :--- |
+| **Cơ chế** | Cập nhật Read DB trong cùng Database Transaction của Write DB. | Cập nhật Read DB qua Message Broker / Background Worker. |
+| **Nhất quán** | Strong Consistency (Có ngay dữ liệu mới). | Eventual Consistency (Có độ trễ nhất định - Latency). |
+| **Hiệu năng** | Tăng độ trễ cho luồng Write. | Luồng Write cực nhanh, throughput cao. |
+| **Ứng dụng** | Cùng một RDBMS instance. | Phù hợp cho kiến trúc phân tán & Event Sourcing. |
+---
+## IV. CQRS Và Event Sourcing
+CQRS và `Event Sourcing` là hai mẫu thiết kế song hành tuyệt vời:
+- Trong **Event Sourcing**, trạng thái Aggregate chỉ được lưu dưới dạng nhật ký sự kiện (`Append-Only Event Stream`). Việc truy vấn dữ liệu phức tạp (như "Tìm tất cả khách hàng đã mua sản phẩm X trong tháng Y") trực tiếp trên Event Store là cực kỳ đắt đỏ và kém hiệu quả.
+- **CQRS là chìa khóa giải quyết**: Các `Domain Events` từ Event Store được chiếu (`Projected`) thành các Read Models tối ưu sẵn cho từng màn hình UI hoặc nhu cầu báo cáo cụ thể.
+---
+## V. Khi Nào Nên Sử Dụng CQRS?
+> [!CAUTION]
+> CQRS gia tăng độ phức tạp của hệ thống đáng kể (cần quản lý đồng bộ dữ liệu, xử lý Eventual Consistency, bảo trì nhiều cơ sở dữ liệu). Hãy cẩn trọng khi lựa chọn!
+### 1. Trường hợp NÊN áp dụng:
+- Hệ thống có tỉ lệ Đọc/Ghi chênh lệch rất lớn (ví dụ 1000 lượt Đọc : 1 lượt Ghi).
+- Các hệ thống áp dụng mẫu thiết kế **Event Sourcing**.
+- Dữ liệu hiển thị UI đòi hỏi tổng hợp từ nhiều Aggregate khác nhau với truy vấn phức tạp.
+- Cần mở rộng quy mô độc lập (`Scale Independently`): Luồng Đọc cần scale up 100 instances, luồng Ghi chỉ cần 2 instances.
+### 2. Trường hợp KHÔNG NÊN áp dụng:
+- Các hệ thống CRUD đơn giản, nơi Data Model của Đọc và Ghi hoàn toàn giống nhau.
+- Các ứng dụng mà độ trễ đồng bộ (Eventual Consistency) không thể chấp nhận được do ranh giới nghiệp vụ khắt khe.
+---
+<details>
+<summary><b>🔍 Phân tích ví dụ thực tế: CQRS trong hệ thống Thương mại điện tử (Bấm để xem)</b></summary>
+
+Hãy xem xét Use Case xem thông tin đơn hàng và đặt hàng:
+1. **Command Side**:
+   - Client gửi `PlaceOrderCommand` `{ CustomerId, Items, ShippingAddress }`.
+   - Application Service tải `Customer` Aggregate và `Product` Aggregates.
+   - Thực thi logic: Kiểm tra số lượng tồn kho (`Inventory invariant`), tính toán tổng tiền.
+   - Lưu vào Postgres DB trong bảng `Orders` (3NF), phát xuất sự kiện `OrderPlacedEvent`.
+2. **Asynchronous Projection**:
+   - `OrderPlacedEvent` được gửi tới RabbitMQ/Kafka.
+   - `OrderReadModelProjectionWorker` nhận event, tổng hợp dữ liệu địa chỉ, tên sản phẩm, thông tin người mua.
+   - Ghi một tài liệu phẳng (Flat Document) vào Elasticsearch index `customer_orders`.
+3. **Query Side**:
+   - Client gọi API `GET /api/orders?search=Laptop&status=DELIVERED`.
+   - Controller truy vấn trực tiếp Elasticsearch `customer_orders` index.
+   - Trả về JSON phản hồi siêu nhanh trong dưới 10ms mà không cần thực hiện bất kỳ phép JOIN phức tạp nào trên RDBMS.
+</details>

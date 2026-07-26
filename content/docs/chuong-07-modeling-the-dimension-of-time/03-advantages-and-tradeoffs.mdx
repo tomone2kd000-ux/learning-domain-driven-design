@@ -1,0 +1,54 @@
+---
+title: "Ưu Điểm, Nhược Điểm và FAQ Về Event Sourcing"
+description: "Đánh giá toàn diện ưu nhược điểm của Event Sourcing và giải đáp các câu hỏi thường gặp về hiệu năng, khả năng mở rộng."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt bài học" type="info">
+  **Event Sourcing** là một mẫu thiết kế cực kỳ mạnh mẽ nhưng cũng đi kèm những chi phí đánh đổi không hề nhỏ. Bài học này phân tích toàn diện các ưu nhược điểm và giải đáp các thắc mắc kinh điển của kỹ sư khi tiếp cận Event Sourcing.
+</Callout>
+
+## I. Các Ưu Điểm Vượt Trội
+```mermaid
+graph TD
+    ES[Event Sourcing Benefits] --> Adv1[Time Traveling\nKhôi phục trạng thái tại mọi thời điểm]
+    ES --> Adv2[Deep Business Insights\nPhân tích hành trình khách hàng]
+    ES --> Adv3[100% Immutable Audit Log\nNhật ký kiểm toán hoàn hảo]
+    ES --> Adv4[Advanced Concurrency Control\nKiểm soát tranh chấp chính xác]
+```
+1. **Time Traveling (Du hành thời gian):** Bạn có thể tái hiện chính xác trạng thái của Aggregate tại bất kỳ thời điểm nào trong quá khứ bằng cách dừng Replay tại mốc timestamp mong muốn. Điều này cực kỳ hữu ích cho việc debug sự cố Production.
+2. **Deep Business Insights (Thấu hiểu sâu sắc):** Cung cấp dữ liệu lịch sử phong phú cho đội ngũ Data Science / Business Intelligence phân tích hành vi người dùng (Conversion Funnels, Customer Journeys).
+3. **Audit Log mặc định:** Không cần phải viết thêm logic ghi log phụ. Bản thân Event Store chính là nhật ký kiểm toán bất biến (Immutable Audit Log) đạt tiêu chuẩn tuân thủ tài chính/ngân hàng cao nhất.
+4. **Tránh mất mát dữ liệu do O/R Mapping mismatch:** Loại bỏ hoàn toàn sự lệch pha giữa mô hình đối tượng và mô hình cơ sở dữ liệu quan hệ.
+---
+## II. Chi Phí Đánh Đổi & Nhược Điểm
+1. **Learning Curve (Độ dốc học tập):** Đòi hỏi lập trình viên phải từ bỏ tư duy lưu giữ trạng thái tĩnh (CRUD) để chuyển sang tư duy hướng sự kiện (Event-Driven).
+2. **Evolving the Model (Độ phức tạp tiến hóa Schema):** Khi nghiệp vụ thay đổi sau 5-10 năm, cấu trúc của sự kiện cũ trong quá khứ không được phép sửa. Hệ thống đòi hỏi các giải pháp nâng cấp tinh vi như **Event Upcasting** (chuyển đổi Schema sự kiện phiên bản cũ sang phiên bản mới khi nạp).
+3. **Độ phức tạp kiến trúc (Architectural Complexity):** Bắt buộc phải kết hợp với **CQRS** (Command Query Responsibility Segregation) để tách biệt luồng ghi (Event Store) và luồng đọc (Projections), dẫn đến số lượng component hệ thống tăng lên đáng kể.
+---
+## III. Các Câu Hỏi Thường Gặp (FAQ)
+<details>
+<summary><b>❓ FAQ 1: Replay hàng ngàn sự kiện để khôi phục trạng thái có bị chậm hiệu năng không?</b></summary>
+
+> **Trả lời:**  
+> Hoàn toàn không nếu bạn áp dụng đúng kỹ thuật **Snapshotting**. Bằng cách chụp ảnh trạng thái định kỳ (ví dụ sau mỗi 100 sự kiện), thời gian nạp Aggregate luôn giữ ở mức hằng số `O(1)` bất kể Aggregate đã tồn tại bao lâu.
+</details>
+
+<details>
+<summary><b>❓ FAQ 2: Event Store ghi thêm liên tục tạo ra hàng tỷ bản ghi, hệ thống có mở rộng (Scale) được không?</b></summary>
+
+> **Trả lời:**  
+> Event Store là một trong những loại cơ sở dữ liệu dễ mở rộng theo chiều ngang (**Horizontal Scaling**) nhất! 
+> Bởi vì các thao tác đọc/ghi chỉ truy vấn theo một `AggregateId` duy nhất, chúng ta có thể dễ dàng phân tán dữ liệu (**Sharding**) Event Store dựa trên `Hash(AggregateId)` sang hàng trăm node DB độc lập mà không cần Join cross-table.
+</details>
+
+<details>
+<summary><b>❓ FAQ 3: Tại sao không thể chỉ đơn giản là lưu DB trạng thái tĩnh + ghi log ra file text để làm Audit Log?</b></summary>
+
+> **Trả lời từ Senior Architect:**  
+> Vì ghi log ra file text và lưu DB trạng thái là **hai thao tác độc lập không chung một Transaction**:
+> 1. Nếu lưu DB thành công nhưng ghi log file bị sập (đầy ổ đĩa, đứt mạng), Audit Log sẽ bị thiếu hụt dữ liệu.
+> 2. File log dạng text không có định dạng chuẩn hóa nghiêm ngặt để có thể Replay hay khôi phục lại trạng thái khi cần thiết.
+> 
+> Trong Event Sourcing, **chính nhật ký sự kiện LÀ cơ sở dữ liệu**. Không thể có chuyện trạng thái DB thay đổi mà Event Store lại không ghi nhận!
+</details>

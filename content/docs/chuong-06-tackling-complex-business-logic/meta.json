@@ -1,0 +1,11 @@
+{
+  "title": "Chương 6: Tackling Complex Business Logic",
+  "pages": [
+    "index",
+    "01-domain-model-pattern",
+    "02-value-objects-and-entities",
+    "03-aggregates-and-invariants",
+    "04-repository-pattern",
+    "05-tom-tat"
+  ]
+}

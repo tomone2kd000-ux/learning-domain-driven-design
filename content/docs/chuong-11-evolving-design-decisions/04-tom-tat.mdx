@@ -1,0 +1,76 @@
+---
+title: "11.4. Tóm tắt & Bài tập ôn tập Chương 11"
+description: "Tổng kết toàn bộ chiến lược tiến hóa các quyết định thiết kế (Evolving Design Decisions) và tái cấu trúc hệ thống di sản trong DDD."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt chương" type="info">
+  Chương 11 khẳng định một thông điệp quan trọng: **Thiết kế phần mềm là một hành trình liên tục tiến hóa**. Việc làm chủ các kỹ thuật nâng cấp mẫu thiết kế nghiệp vụ, dịch chuyển ranh giới Bounded Context và áp dụng các mẫu tái cấu trúc di sản (**Strangler Fig**, **Bubble Context**) sẽ giúp bạn dẫn dắt hệ thống phần mềm trường tồn cùng doanh nghiệp.
+</Callout>
+
+## I. Bảng Tổng Hợp Chiến Lược Tiến Hóa Kiến Trúc
+| Tình huống tiến hóa | Thách thức chính | Mẫu thiết kế / Giải pháp đề xuất |
+| :--- | :--- | :--- |
+| **Subdomain tăng độ phức tạp** | Code cũ rối rắm, xuất hiện nhiều Invariants. | Nâng cấp từ `Transaction Script / Active Record` lên `Domain Model`. |
+| **Core Subdomain thoái hóa** | Chi phí tự duy trì code quá đắt đỏ so với thị trường. | Chuyển sang dùng dịch vụ **SaaS (Generic Subdomain)** hoặc giảm bớt code phức tạp. |
+| **Shared Kernel gây nghẽn** | 2 team tranh chấp khi thay đổi codebase/DB chung. | Chuyển mối quan hệ sang **Customer-Supplier** hoặc **Separate Ways**. |
+| **Legacy System quá cồng kềnh** | Rủi ro sập hệ thống khi viết lại từ đầu (Big Bang). | Áp dụng **Strangler Fig Pattern** (bóc tách từng phần qua API Gateway). |
+| **Cần làm tính năng mới trên Legacy** | Code bẩn legacy làm ô nhiễm tính năng mới. | Tạo **Bubble Context Pattern** kết hợp với **Anti-Corruption Layer (ACL)**. |
+---
+## II. Quy Trình Tái Cấu Trúc Hệ Thống Di Sản 5 Bước
+```
+┌────────────────────────────────────────────────────────┐
+│  Bước 1: Phân tích Subdomains trong hệ thống Legacy    │
+└───────────────────────────┬────────────────────────────┘
+                            ▼
+┌────────────────────────────────────────────────────────┐
+│  Bước 2: Thiết lập API Gateway (Strangler Proxy)       │
+└───────────────────────────┬────────────────────────────┘
+                            ▼
+┌────────────────────────────────────────────────────────┐
+│  Bước 3: Chiết xuất Bounded Context đầu tiên (Core)    │
+└───────────────────────────┬────────────────────────────┘
+                            ▼
+┌────────────────────────────────────────────────────────┐
+│  Bước 4: Sử dụng Dual-Write & Event Migration 0-Downtime│
+└───────────────────────────┬────────────────────────────┘
+                            ▼
+┌────────────────────────────────────────────────────────┐
+│  Bước 5: Chuyển Traffic & Tắt dần các phần Legacy cũ   │
+└───────────────────────────┬────────────────────────────┘
+```
+---
+## III. Câu Hỏi Củng Cố Kiến Thức (Quiz & Discussion)
+<details>
+<summary><b>❓ Câu 1: Những yếu tố nào kích hoạt sự thay đổi loại hình của một Subdomain? (Bấm để xem câu trả lời)</b></summary>
+
+**Đáp án & Giải thích:**
+- **Sự thay đổi của chiến lược doanh nghiệp**: Một tính năng hỗ trợ ban đầu trở thành lợi thế cạnh tranh cốt lõi giúp công ty thu hút khách hàng (Supporting $\rightarrow$ Core).
+- **Sự tiến hóa của thị trường công nghệ**: Sự xuất hiện của các giải pháp SaaS thương mại giá rẻ khiến một tính năng độc quyền trước đây không còn là lợi thế đặc biệt (Core $\rightarrow$ Generic).
+- **Quy mô doanh nghiệp**: Sự tăng trưởng về lượng người dùng và số lượng nhân sự phát triển đòi hỏi chia nhỏ ranh giới miền.
+</details>
+
+<details>
+<summary><b>❓ Câu 2: Khi nâng cấp một Supporting Subdomain thành Core Subdomain, chúng ta cần thực hiện các bước refactor code nào? (Bấm để xem câu trả lời)</b></summary>
+
+**Đáp án & Giải thích:**
+1. Chiết xuất các quy tắc nghiệp vụ khỏi các thủ tục `Transaction Script` hoặc câu lệnh SQL của `Active Record`.
+2. Tạo các lớp `Domain Entities` và `Aggregates` để bao bọc và bảo vệ các ràng buộc nghiệp vụ (`Invariants`).
+3. Chuyển đổi kiến trúc từ `Layered Architecture` sang `Ports & Adapters` để cách ly tuyệt đối Core Domain khỏi cơ sở hạ tầng.
+</details>
+
+<details>
+<summary><b>❓ Câu 3: Strangler Fig Pattern giúp hiện đại hóa hệ thống di sản như thế nào? (Bấm để xem câu trả lời)</b></summary>
+
+**Đáp án & Giải thích:**
+- **Strangler Fig Pattern** tránh được cạm bẫy đập đi xây lại từ đầu ("Big Bang Rewrite").
+- Nó đặt một Interceptor (API Gateway/Proxy) đứng trước hệ thống Monolith cũ. Các Bounded Context mới được xây dựng lần lượt bên ngoài. API Gateway sẽ điều hướng từng phần lượng truy cập (traffic) từ hệ thống cũ sang các dịch vụ mới cho đến khi hệ thống cũ không còn traffic và bị gỡ bỏ hoàn toàn.
+</details>
+
+<details>
+<summary><b>❓ Câu 4: Vai trò cốt lõi của Anti-Corruption Layer (ACL) trong Bubble Context Pattern là gì? (Bấm để xem câu trả lời)</b></summary>
+
+**Đáp án & Giải thích:**
+- Trong **Bubble Context Pattern**, **ACL** đóng vai trò là lá chắn bảo vệ "bong bóng code sạch" (`Bubble Context`) không bị ô nhiễm bởi cấu trúc dữ liệu hỗn loạn của hệ thống di sản (`Legacy System`).
+- ACL thực hiện chuyển đổi hai chiều (Translation) giữa mô hình dữ liệu cũ của Monolith và Domain Model sạch sẽ của Bubble Context.
+</details>

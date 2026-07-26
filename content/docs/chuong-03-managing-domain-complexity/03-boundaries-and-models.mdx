@@ -1,0 +1,86 @@
+---
+title: "03. Boundaries and Models"
+description: "Phân tích Ranh giới Vật lý (Physical Boundaries), Ranh giới Đội ngũ (Ownership) và kích thước Bounded Context."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Điểm cốt lõi" type="info">
+  Một **Bounded Context** không thuần túy là khái niệm lý thuyết trên bản vẽ. Nó phải được cụ thể hóa thành **Ranh giới Vật lý (Physical Boundary)** trong mã nguồn/hạ tầng và **Ranh giới Phân công Đội ngũ (Ownership Boundary)** trong tổ chức.
+</Callout>
+
+## I. Ranh Giới Vật Lý (Physical Boundaries)
+Bounded Context bảo vệ tính nhất quán của mô hình dữ liệu. Do đó, ranh giới của nó phải được thể hiện rõ ràng trong cấu trúc mã nguồn và hạ tầng triển khai.
+```
++-------------------------------------------------------------------------+
+|                        BOUNDED CONTEXT BOUNDARY                         |
+|                                                                         |
+|  +-------------------------------------------------------------------+  |
+|  | Mã nguồn độc lập (Separate Project / Codebase / Repository)       |  |
+|  +-------------------------------------------------------------------+  |
+|  | Schema Cơ sở Dữ liệu riêng biệt (Isolated Database / Schema)       |  |
+|  +-------------------------------------------------------------------+  |
+|  | Public API / Interface định nghĩa rõ ràng                         |  |
+|  +-------------------------------------------------------------------+  |
++-------------------------------------------------------------------------+
+```
+### 3 Quy tắc Ranh giới Vật lý:
+1. **Database Schema riêng biệt**: Hai Bounded Context tuyệt đối **không được đọc/ghi trực tiếp vào cùng các bảng cơ sở dữ liệu của nhau**. Mọi truy vấn hay trao đổi dữ liệu chéo phải đi qua API công khai (REST, gRPC, Event Messages).
+2. **Codebase độc lập**: Bounded Context có thể là một Microservice độc lập hoặc một Module/Package tách biệt rõ ràng trong dự án Modular Monolith.
+3. **Giao diện công khai (Public Interface)**: Chỉ bộc lộ dữ liệu ra bên ngoài thông qua các DTO (Data Transfer Object) công khai, ẩn đi hoàn toàn các chi tiết triển khai nội bộ.
+---
+## II. Ranh Giới Sở Hữu Đội Ngũ (Ownership Boundaries)
+Ranh giới của Bounded Context liên quan trực tiếp đến cấu trúc nhân sự của tổ chức (theo Định luật Conway - Conway's Law).
+```
+  ✅ MẪU HÌNH ĐÚNG:
+  +------------------+             +----------------------------------+
+  |    Team Alpha    | ----------> | Bounded Context A (Ordering)     |
+  +------------------+             +----------------------------------+
+          |
+          +----------------------> | Bounded Context B (Inventory)    |
+                                   +----------------------------------+
+  (Một Team có thể sở hữu nhiều Bounded Context)
+  ❌ MẪU HÌNH SAI (XUNG ĐỘT RANH GIỚI):
+  +------------------+
+  |    Team Alpha    | ------+
+  +------------------+       |     +----------------------------------+
+                             +---> | Bounded Context C (Payment)      |
+  +------------------+       |     +----------------------------------+
+  |    Team Beta     | ------+
+  +------------------+
+  (Tuyệt đối không để 2 Team cùng sở hữu và sửa code chung 1 Bounded Context)
+```
+### Nguyên tắc Phân công Đội ngũ:
+- **1 Bounded Context -> 1 Team**: Mỗi Bounded Context chỉ do **MỘT đội ngũ kỹ thuật duy nhất** chịu trách nhiệm làm chủ (Owner). Đội ngũ này chịu trách nhiệm từ thiết kế, viết code, kiểm thử đến vận hành.
+- **1 Team -> N Bounded Contexts**: Một đội ngũ kỹ thuật có thể sở hữu và quản lý nhiều Bounded Context nếu chúng nhỏ.
+- **Cấm chia sẻ quyền sở hữu**: Tuyệt đối không cho phép 2 team độc lập cùng mở PR sửa đổi trực tiếp vào mã nguồn của một Bounded Context. Điều này sẽ ngay lập tức phá hủy tính nhất quán của Ubiquitous Language.
+---
+## III. Kích Thước Tối Ưu của Bounded Context
+Nhiều lập trình viên thường đặt câu hỏi: *"Kích thước của một Bounded Context bao nhiêu là chuẩn?"*
+Kỹ sư kiến trúc phần mềm Nick Tune đã đưa ra nhận định kinh điển:
+> *"Size is one of the least useful heuristics for service boundaries."*  
+> *(Kích thước là một trong những tiêu chí ít hữu ích nhất khi xác định ranh giới dịch vụ.)*
+```
+                            KÍCH THƯỚC BOUNDED CONTEXT
+                                        │
+          ┌─────────────────────────────┴─────────────────────────────┐
+          ▼                                                           ▼
+   Quá Rộng (Too Wide)                                         Quá Hẹp (Too Narrow)
+   - Mô hình bị ô nhiễm mâu thuẫn                               - Chi phí tích hợp (Overhead) cao
+   - Khó duy trì Ubiquitous Language                            - Tăng độ trễ mạng (Network latency)
+   - Trùng lặp code không cần thiết                             - Logic bị phân mảnh
+```
+### Tiêu chí quyết định kích thước:
+- **Kích thước là kết quả của Mô hình**: Bounded Context không cần ép mình phải "nhỏ" hay "to". Nó cần đủ rộng để bao trọn một mô hình nhất quán, và đủ hẹp để không làm phức tạp hóa truyền thông.
+- **Lý do tách nhỏ Bounded Context**: Bạn chỉ nên tách một Bounded Context lớn thành các Bounded Context nhỏ hơn khi:
+  1. Cần phân chia cho các team phát triển vận hành độc lập.
+  2. Cần co giãn (scale) hiệu năng riêng biệt cho một tính năng đặc thù.
+  3. Cần chu kỳ triển khai (deployment lifecycle) khác nhau.
+<details>
+<summary><b>🔍 Ví dụ thực tế: Chọn mua tủ lạnh (Semantic Domains)</b></summary>
+
+Khi bạn đi mua một chiếc tủ lạnh:
+- **Ngữ cảnh Kích thước (Dimensions Context)**: Bạn xem xét chiều cao, chiều rộng để biết tủ lạnh có vừa với góc bếp nhà bạn hay không.
+- **Ngữ cảnh Điện năng (Power Consumption Context)**: Bạn xem nhãn năng lượng (kW/năm) để tính toán tiền điện hàng tháng.
+- **Ngữ cảnh Bảo quản (Cooling Performance Context)**: Bạn xem công nghệ cấp đông mềm, dung tích ngăn đá.
+Mỗi ngữ cảnh sử dụng một mô hình thông số riêng của chiếc tủ lạnh. Việc phân tách rõ ràng các ngữ cảnh giúp người mua đưa ra quyết định nhanh chóng mà không bị nhiễu thông tin.
+</details>

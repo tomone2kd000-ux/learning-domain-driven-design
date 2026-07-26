@@ -1,0 +1,43 @@
+---
+title: "Chương 11: Evolving Design Decisions (Sự Tiến Hóa Các Quyết Định Thiết Kế)"
+description: "Tổng quan các chiến lược và mẫu thiết kế giúp hệ thống DDD thích ứng với sự thay đổi của miền nghiệp vụ và tái cấu trúc hệ thống di sản (Legacy Systems)."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tổng quan chương học" type="info">
+  Phần mềm không phải là một công trình cố định; nó là một thực thể sống liên tục tiến hóa theo thời gian. Chương này đi sâu vào **Sự tiến hóa các quyết định thiết kế**: từ việc nâng cấp mô hình nghiệp vụ khi loại hình Subdomain thay đổi, chiến lược di chuyển Bounded Context, cho đến các mẫu tái cấu trúc hệ thống di sản (**Strangler Fig** và **Bubble Context**).
+</Callout>
+
+## I. Tại Sao Thiết Kế Phần Mềm Phải Tiến Hóa?
+Trong thế giới doanh nghiệp hiện đại, không có mô hình phần mềm nào giữ nguyên vị trí mãi mãi:
+- Một **Supporting Subdomain** ban đầu (như module gợi ý sản phẩm đơn giản) có thể tiến hóa thành **Core Subdomain** khi thuật toán gợi ý mang lại 80% doanh thu cho công ty.
+- Một **Core Subdomain** tự viết (như hệ thống lưu trữ file) có thể thoái hóa thành **Generic Subdomain** khi các dịch vụ đám mây (AWS S3) ra đời với chi phí rẻ hơn.
+- Sự phát triển của quy mô tổ chức khiến các mối quan hệ tích hợp (`Context Maps`) giữa các team thay đổi từ `Shared Kernel` sang `Customer-Supplier` hoặc `Open-Host Service`.
+Một Senior Architect không chỉ thiết kế cho hiện tại, mà còn phải thiết lập một kiến trúc có khả năng **Tiến hóa linh hoạt (Evolvable Architecture)** để ứng phó với sự thay đổi của doanh nghiệp.
+---
+## II. Ba Trụ Cột Tiến Hóa Trong DDD
+Chương học này đi qua 3 nội dung cốt lõi của quá trình tái cấu trúc và tiến hóa phần mềm:
+### 1. Tiến hóa theo sự thay đổi độ phức tạp (Domain Complexity Changes)
+Nhận biết dấu hiệu khi loại hình `Subdomain` dịch chuyển và thực hiện nâng cấp các mẫu triển khai logic nghiệp vụ (từ `Transaction Script/Active Record` lên `Domain Model` hoặc `Event Sourcing`).
+### 2. Chiến lược di chuyển Bounded Context (Context Migration Strategies)
+Cách thức tái cấu trúc ranh giới giữa các `Bounded Context`, thay đổi loại quan hệ tích hợp trên `Context Map` và di chuyển dữ liệu an toàn không gây gián đoạn hệ thống (`Zero Downtime Migration`).
+### 3. Mẫu tái cấu trúc hệ thống di sản (Legacy Refactoring Patterns)
+Áp dụng các mẫu thiết kế kinh điển như **Strangler Fig Pattern** và **Bubble Context Pattern** để từng bước hiện đại hóa các hệ thống Monolith cũ kỹ mà không rơi vào cái bẫy đập đi xây lại từ đầu đầy rủi ro ("Big Bang Rewrite").
+---
+## III. Cấu Trúc Nội Dung Chương 11
+| Bài học | Chủ đề chính | Nội dung cốt lõi |
+| :--- | :--- | :--- |
+| **[11.1. Domain Complexity Changes](./01-changes-in-domain-complexity)** | Tiến hóa Độ phức tạp | Sự dịch chuyển giữa Core, Supporting và Generic Subdomains; Chiến lược nâng cấp Business Logic Patterns. |
+| **[11.2. Context Migration Strategies](./02-context-migration-strategies)** | Chiến lược Di chuyển Context | Tái cấu trúc ranh giới Bounded Context, thay đổi Context Map relations, Event-driven data migration. |
+| **[11.3. Legacy Refactoring Patterns](./03-legacy-refactoring-patterns)** | Tái cấu trúc Hệ thống Di sản | Strangler Fig Pattern, Bubble Context Pattern, Anti-Corruption Layer (ACL) bảo vệ code mới. |
+| **[11.4. Tóm tắt & Bài tập](./04-tom-tat)** | Tổng kết & Củng cố | Bảng tổng hợp các mốc tiến hóa thiết kế, Quy trình tái cấu trúc Legacy 5 bước, Bộ câu hỏi ôn tập. |
+<details>
+<summary><b>🔍 Tại sao việc đập đi xây lại từ đầu ("Big Bang Rewrite") lại là một cạm bẫy nguy hiểm? (Bấm để xem)</b></summary>
+
+Khi một hệ thống di sản (Legacy Monolith) trở nên rối rắm, phản ứng tự nhiên của nhiều nhóm phát triển là đề xuất: *"Hãy đập bỏ hệ thống cũ và viết lại toàn bộ từ đầu bằng công nghệ mới!"*
+Thống kê trong ngành phần mềm chỉ ra rằng trên 80% các dự án "Big Bang Rewrite" thất bại hoặc chậm tiến độ nghiêm trọng vì:
+1. Bạn phải mất hàng năm để đuổi kịp toàn bộ các tính năng ngầm (Edge cases) mà hệ thống cũ đã tích lũy qua nhiều năm.
+2. Trong thời gian bạn viết mới, hệ thống cũ vẫn tiếp tục thay đổi và phát triển tính năng mới.
+3. Không có doanh nghiệp nào muốn ngừng hoạt động 1-2 năm chỉ để chờ team kỹ thuật viết lại code!
+**Giải pháp DDD**: Áp dụng các mẫu tái cấu trúc từng bước (**Incremental Refactoring**) như `Strangler Fig Pattern`.
+</details>

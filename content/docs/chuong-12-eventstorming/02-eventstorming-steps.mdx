@@ -1,0 +1,129 @@
+---
+title: "02. Quy trình 10 bước EventStorming"
+description: "Hướng dẫn chi tiết từng bước trong quy trình 10 bước EventStorming chuẩn mực để chuyển đổi từ ý tưởng thô đến mô hình thiết kế DDD hoàn chỉnh."
+---
+
+<Callout title="Tiến trình làm giàu mô hình" type="info">
+Một buổi EventStorming chuẩn mực được tiến hành qua **10 bước tuần tự**. Mỗi bước thêm vào một tầng thông tin mới, biến một tập hợp các ý tưởng hỗn loạn ban đầu thành một mô hình kiến trúc phần mềm sắc nét và chặt chẽ.
+</Callout>
+
+## I. Chi tiết 10 bước thực hiện EventStorming
+```mermaid
+graph TD
+    S1[1. Unstructured Exploration] --> S2[2. Timelines]
+    S2 --> S3[3. Pain Points]
+    S3 --> S4[4. Pivotal Events]
+    S4 --> S5[5. Commands & Actors]
+    S5 --> S6[6. Policies]
+    S6 --> S7[7. Read Models]
+    S7 --> S8[8. External Systems]
+    S8 --> S9[9. Aggregates]
+    S9 --> S10[10. Bounded Contexts]
+```
+---
+### Bước 1: Unstructured Exploration (Khám phá tự do)
+- **Màu sắc**: 🟠 Sticky note màu cam (Orange).
+- **Hành động**: Tất cả thành viên tự do viết các **Domain Event** nảy ra trong đầu và dán lên tường.
+- **Quy tắc**:
+  - Domain Event phải viết ở **thì quá khứ** (ví dụ: `OrderPlaced`, `PaymentReceived`, `AccountClosed`).
+  - Không cần quan tâm đến thứ tự thời gian hay sự trùng lặp ở giai đoạn này.
+  - Hãy để mọi người dán tự do cho đến khi tốc độ dán giấy chậm lại rõ rệt.
+---
+### Bước 2: Timelines (Sắp xếp dòng thời gian)
+- **Hành động**: Nhóm cùng nhau xem xét toàn bộ các thẻ cam và xếp chúng theo thứ tự thời gian từ trái sang phải.
+- **Cách thực hiện**:
+  - Loại bỏ các thẻ trùng lặp (duplicates).
+  - Xây dựng **"Happy Path"** (Kịch bản thuận lợi nhất) trước.
+  - Thêm các kịch bản rẽ nhánh (Alternative Paths), kịch bản lỗi (Error Scenarios) bằng cách vẽ mũi tên hoặc rẽ dòng sự kiện thành 2 hàng song song.
+---
+### Bước 3: Pain Points (Nhận diện điểm đau & nghi vấn)
+- **Màu sắc**: 🔴 Sticky note màu đỏ / hồng đậm (Red / Pink).
+- **Hành động**: Tìm kiếm những vị trí trong quy trình có bất cập, tắc nghẽn hoặc gây tranh cãi.
+- **Nội dung thẻ đỏ**:
+  - Quy trình thủ công tốn thời gian (`"Hóa đơn phải duyệt bằng tay qua Email"`).
+  - Điểm thiếu hụt thông tin hoặc mơ hồ nghiệp vụ.
+  - Sự bất đồng về thuật ngữ giữa các phòng ban (dấu hiệu của ranh giới Bounded Context).
+- **Mục đích**: Đánh dấu các rủi ro để quay lại xử lý sau mà không làm đứt đoạn luồng suy nghĩ của nhóm.
+---
+### Bước 4: Pivotal Events (Sự kiện bản lề)
+- **Hành động**: Tìm và đánh dấu các sự kiện mang tính bước ngoặt trong quy trình nghiệp vụ.
+- **Đặc điểm**:
+  - Sự kiện đánh dấu sự chuyển đổi trạng thái quan trọng (ví dụ: `OrderApproved`, `ContractSigned`).
+  - Thường là ranh giới phân chia giữa các giai đoạn hoặc các phòng ban/đội nhóm khác nhau.
+  - Đặt một vạch đứng dọc trên tường tại các Pivotal Events để làm cột mốc định vị cho các bước tiếp theo.
+---
+### Bước 5: Commands & Actors (Lệnh điều khiển & Tác nhân)
+- **Màu sắc**: 🔵 Sticky note xanh dương (Blue) cho Command, 🟡 Thẻ vàng nhỏ cho Actor.
+- **Hành động**: Xác định điều gì đã **kích hoạt** Domain Event.
+- **Cấu trúc**:
+  - **Command**: Viết ở thể mệnh lệnh (`SubmitOrder`, `CancelSubscription`, `ApproveLoan`).
+  - **Actor**: Con người hoặc vai trò cụ thể đứng trước Command (ví dụ: `Customer`, `Support Agent`, `System Admin`).
+  - Đặt thẻ Blue Command ngay phía trước (bên trái) thẻ Orange Domain Event tương ứng.
+```
+ [Actor: Customer] ---> (Command: SubmitOrder) ---> [Event: OrderPlaced]
+```
+---
+### Bước 6: Policies (Chính sách & Quy tắc nghiệp vụ)
+- **Màu sắc**: 🟣 Sticky note màu tím (Purple).
+- **Hành động**: Bổ sung các quy tắc tự động hóa hoặc chính sách phản ứng.
+- **Cấu trúc**: Phổ biến nhất là mẫu **"Whenever... Then..."** (*Hễ khi X xảy ra, thì thực hiện Y*).
+- **Ví dụ**:
+  - *"Whenever `OrderPlaced`, then send confirmation email."*
+  - *"Whenever `PaymentFailed` 3 times, then suspend account."*
+- Thẻ Policy màu tím nằm giữa Event kích hoạt và Command tiếp theo.
+---
+### Bước 7: Read Models (Mô hình đọc dữ liệu)
+- **Màu sắc**: 🟢 Sticky note màu xanh lá (Green).
+- **Hành động**: Xác định thông tin mà con người (Actor) cần nhìn thấy để đưa ra quyết định thực hiện Command.
+- **Ví dụ**:
+  - Trước khi nhấn nút `SubmitOrder` (Command), người dùng cần nhìn thấy `ShoppingCartView` (Read Model) chứa danh sách sản phẩm và tổng tiền.
+  - Trước khi duyệt khoản vay `ApproveLoan`, tín dụng viên cần xem `CustomerCreditScoreView`.
+---
+### Bước 8: External Systems (Hệ thống bên ngoài)
+- **Màu sắc**: 🔴/🌸 Sticky note màu hồng nhạt hoặc xám.
+- **Hành động**: Đánh dấu các hệ thống bên ngoài tham gia vào quy trình mà đội ngũ hiện tại không sở hữu hoặc không quản lý trực tiếp.
+- **Ví dụ**: `Payment Gateway (Stripe/PayPal)`, `SMS Notification Provider (Twilio)`, `Legacy Mainframe System`.
+---
+### Bước 9: Aggregates (Gom nhóm Aggregate)
+- **Màu sắc**: 🟡 Sticky note màu vàng lớn (Yellow).
+- **Hành động**: Nhóm các Command, Policy và Event liên quan lại dưới sự quản lý của một **Aggregate**.
+- **Vai trò**:
+  - Aggregate chịu trách nhiệm tiếp nhận Command, thực thi quy tắc bất biến (Invariant), thay đổi trạng thái và phát sinh Domain Event.
+  - Ví dụ: Gom `SubmitOrder`, `CancelOrder`, `OrderPlaced`, `OrderCancelled` dưới Aggregate `Order`.
+---
+### Bước 10: Bounded Contexts (Xác định ranh giới Bounded Context)
+- **Hành động**: Vẽ đường ranh giới bằng bút dạ xung quanh các nhóm Aggregates có liên quan chặt chẽ với nhau.
+- **Tiêu chí phân chia**:
+  - Dựa trên sự thay đổi về ý nghĩa thuật ngữ (Ubiquitous Language).
+  - Dựa trên ranh giới phòng ban hoặc luồng dữ liệu độc lập.
+  - Dựa trên các Pivotal Events đã xác định ở Bước 4.
+---
+## II. Bí quyết Điều phối Workshop (Facilitation Tips)
+<details>
+<summary><b>Phân tích chuyên sâu: Kinh nghiệm xương máu khi làm Facilitator</b></summary>
+
+### 1. Quản lý năng lượng của phòng họp
+Workshop EventStorming diễn ra với cường độ trí óc rất cao. Khi thấy nhịp độ thảo luận chậm lại hoặc xuất hiện dấu hiệu mệt mỏi:
+- Hãy chủ động dừng lại nghỉ giải lao 10-15 phút.
+- Đừng tiếp tục phiên họp nếu chưa đầy đủ thành viên quay lại phòng.
+- Khi bắt đầu lại, hãy đi lướt lại mô hình hiện tại (walkthrough) để kéo mọi người trở lại trạng thái tập trung.
+### 2. Xây dựng Bảng chú giải (Legend) ngay từ đầu
+Trước khi bắt đầu, hãy dán các thẻ màu mẫu lên góc tường và ghi rõ tên khái niệm (Legend). Việc này giúp những người chưa từng làm EventStorming không bị rối màu.
+```
++-------------------------------------------------------+
+|  LEGEND (BẢNG CHÚ GIẢI MÀU SẮC)                      |
+|  [Orange]: Domain Event | [Blue]: Command             |
+|  [Yellow Small]: Actor  | [Yellow Big]: Aggregate     |
+|  [Purple]: Policy       | [Green]: Read Model         |
+|  [Red]: Pain Point      | [Pink]: External System     |
++-------------------------------------------------------+
+```
+### 3. Kích hoạt tranh luận tích cực
+Nếu thấy một số thành viên im lặng đứng ở góc, hãy đặt câu hỏi trực tiếp: *"Ở bước này, phía bộ phận Chăm sóc khách hàng sẽ xử lý thế nào nếu người dùng hủy đơn?"* hoặc *"Quy tắc nghiệp vụ ở đây đã chính xác chưa?"*.
+</details>
+
+---
+## III. Tóm tắt bài học
+- Quy trình EventStorming đi từ **mơ hồ hổng lỗ (Unstructured)** đến **trật tự (Timelines)** và cuối cùng là **cấu trúc phần mềm (Aggregates & Bounded Contexts)**.
+- Đừng bỏ qua các thẻ **Red Pain Points** — đó chính là mỏ vàng chứa đựng các điểm cần cải tiến quy trình và làm rõ requirement.
+- Hãy giữ kỷ luật về quy ước màu sắc và vai trò điều phối năng lượng nhóm.

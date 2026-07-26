@@ -1,0 +1,49 @@
+---
+title: "Khi Nào Nên Áp Dụng Các Mẫu Thiết Kế Đơn Giản?"
+description: "Tiêu chí lựa chọn giữa Transaction Script và Active Record, cùng tư duy thực tế (Pragmatic Engineering) trong thiết kế kiến trúc phần mềm."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt bài học" type="info">
+  Lựa chọn mẫu thiết kế không phải là chạy theo các kỹ thuật phức tạp nhất, mà là chọn đúng giải pháp cho từng Subdomain. Bài học này hướng dẫn các tiêu chí lựa chọn **Transaction Script** và **Active Record**, cùng tư duy thực tế (**Pragmatic Approach**) khi đánh giá tính nhất quán của dữ liệu.
+</Callout>
+
+## I. Tiêu Chí Chọn Transaction Script
+**Transaction Script** là lựa chọn tối ưu khi bài toán có các đặc điểm sau:
+1. **Logic nghiệp vụ dạng thủ tục đơn giản:** Các thao tác chủ yếu là trích xuất, biến đổi và lưu trữ dữ liệu (tác vụ ETL, xử lý dữ liệu theo lô - Batch Data Processing).
+2. **Cấu trúc dữ liệu phẳng:** Không có hoặc có rất ít các quan hệ đối tượng phức tạp.
+3. **Phân miền hỗ trợ (Supporting Subdomain) hoặc Phân miền chung (Generic Subdomain):** Nơi không chứa lợi thế cạnh tranh cốt lõi của doanh nghiệp và quy tắc nghiệp vụ hiếm khi thay đổi phức tạp.
+```
+Subdomain Đơn Giản + Dữ Liệu Phẳng ──► Áp dụng Transaction Script
+```
+---
+## II. Tiêu Chí Chọn Active Record
+**Active Record** phù hợp khi bài toán có các đặc điểm sau:
+1. **Nghiệp vụ chủ yếu là CRUD:** Thao tác tạo, đọc, cập nhật, xóa dữ liệu kèm theo các kiểm tra tính hợp lệ đầu vào cơ bản.
+2. **Cấu trúc dữ liệu có quan hệ phức tạp:** Xuất hiện các bảng liên kết 1-N, N-N hoặc cây thuộc tính phức tạp mà nếu dùng Transaction Script thuần túy sẽ gây lặp lại mã nguồn ánh xạ (mapping) dữ liệu.
+3. **Các ứng dụng quản trị (Admin Portals / Internal Tools):** Nơi giao diện người dùng ánh xạ gần như 1-1 với cấu trúc bảng trong cơ sở dữ liệu.
+```
+Subdomain Đơn Giản + Dữ Liệu Quan Hệ Phức Tạp ──► Áp dụng Active Record
+```
+---
+## III. Tư Duy Thực Tế: Pragmatic Engineering
+Mặc dù tính toàn vẹn dữ liệu là cực kỳ quan trọng, một Senior Architect cần giữ một góc nhìn **thực tế (pragmatic approach)**, đặc biệt khi thiết kế các hệ thống quy mô lớn (High-Scale Systems).
+<details>
+<summary><b>🔍 Bài học kinh nghiệm: Trade-off giữa Tính nhất quán (Consistency) và Hiệu năng (Performance)</b></summary>
+
+Hãy cân nhắc ví dụ sau: Bạn đang xây dựng một hệ thống nhận dữ liệu Telemetry từ hàng triệu thiết bị IoT, xử lý hàng tỷ sự kiện (events) mỗi ngày.
+- **Câu hỏi đặt ra:** Liệu việc 0.001% số sự kiện bị lặp lại hoặc bị rơi mất trong quá trình truyền tải có làm ảnh hưởng đến mô hình kinh doanh của công ty hay không?
+- **Phân tích:** Nếu áp dụng các giao dịch phân tán (Distributed Transactions / Strong Consistency) cho từng sự kiện IoT, chi phí hạ tầng và độ trễ (latency) sẽ tăng vọt gấp nhiều lần. Trong trường hợp này, việc chấp nhận cơ chế **Eventual Consistency** hoặc chấp nhận một tỷ lệ rủi ro siêu nhỏ lại là quyết định kinh doanh hoàn toàn đúng đắn.
+> **Bài học cốt lõi:** Không có liều thuốc tiên (silver bullet) hay giải pháp vạn năng trong kiến trúc phần mềm. Mọi quyết định đều là sự đánh đổi (Trade-off). Hãy luôn đánh giá chi phí kỹ thuật so với tác động thực sự đến doanh nghiệp!
+</details>
+
+---
+## IV. Ma Trận Quyết Định Lựa Chọn Pattern
+```mermaid
+graph TD
+    Start[Bắt đầu phân tích Subdomain] --> IsCore{Là Core Subdomain?}
+    IsCore -- Có --> ComplexPattern[Áp dụng Domain Model / Event Sourcing - Chapter 6 & 7]
+    IsCore -- Không --> IsComplexData{Cấu trúc dữ liệu có quan hệ phức tạp?}
+    IsComplexData -- Không --> TS[Sử dụng Transaction Script]
+    IsComplexData -- Có --> AR[Sử dụng Active Record]
+```

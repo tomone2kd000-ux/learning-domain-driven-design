@@ -1,0 +1,10 @@
+{
+  "title": "Chương 13: Domain-Driven Design in the Real World",
+  "pages": [
+    "index",
+    "01-brownfield-projects-challenges",
+    "02-strangler-fig-pattern",
+    "03-organizational-and-team-aspects",
+    "04-tom-tat"
+  ]
+}

@@ -1,0 +1,75 @@
+---
+title: "04. Tóm tắt & Bài tập Chương 14"
+description: "Tổng kết toàn bộ mối quan hệ giữa Microservices và DDD cùng hệ thống câu hỏi củng cố góc nhìn của Senior Architect."
+---
+
+<Callout title="Điểm cốt lõi của Chương 14" type="info">
+Microservices không phải là về kích thước mã nguồn nhỏ, mà là về **tính tự chủ (Autonomy)**. Domain-Driven Design chính là bộ công cụ hoàn hảo nhất giúp xác định ranh giới cho Microservices thông qua **Bounded Contexts**, ngăn ngừa thảm họa Monolith phân tán.
+</Callout>
+
+## I. Tóm tắt các điểm trọng tâm
+1. **Bản chất Microservices**:
+   - Microservice là một đơn vị triển khai độc lập (Independently Deployable Unit) có tính tự chủ tối cao.
+   - Tránh cạm bẫy "Method as a Service" tạo ra các Nano-services gây bùng nổ độ phức tạp hệ thống.
+2. **Triết lý Deep Services & Boundaries**:
+   - Ưu tiên thiết kế **Deep Services**: Interface public đơn giản nhưng giấu kín logic nghiệp vụ phức tạp bên trong.
+   - **Bounded Context** đại diện cho ranh giới lý tưởng của Microservice. Một Microservice tuyệt đối không vượt quá ranh giới của 1 Bounded Context.
+3. **Tránh xa 4 Anti-patterns phổ biến**:
+   - **Shared Database**: Phá vỡ tính tự chủ và rò rỉ chi tiết triển khai.
+   - **Distributed Monolith**: Giao tiếp đồng bộ chằng chịt giữa các dịch vụ.
+   - **Anemic Microservices**: Dịch vụ mỏng rỗng logic nghiệp vụ.
+   - **Premature Decomposition**: Chia nhỏ dịch vụ quá sớm khi chưa hiểu rõ domain.
+---
+## II. Bài tập & Củng cố kiến thức
+<details>
+<summary><b>Câu 1 (Trắc nghiệm): Yếu tố nào sau đây định nghĩa chính xác nhất về bản chất của một Microservice?</b></summary>
+
+**Các phương án:**
+- A. Số lượng dòng code phải dưới 1.000 dòng.
+- B. Số lượng Entities và Aggregates bên trong phải thật nhỏ.
+- C. Dịch vụ có tính tự chủ tối cao (Autonomy), có thể thay đổi và triển khai sản xuất hoàn toàn độc lập.
+- D. Mỗi phương thức (Method) được triển khai thành một Endpoint riêng biệt.
+**Đáp án đúng:** **C**
+**Giải thích chi tiết:**
+Kích thước của Microservice không đo bằng số dòng code hay số lượng file. Tiêu chí quan trọng nhất của Microservice là tính tự chủ độc lập (Autonomy) — khả năng nâng cấp và deploy mà không làm gãy vỡ hay bắt buộc các service khác phải deploy đồng thời.
+</details>
+
+<details>
+<summary><b>Câu 2 (Trắc nghiệm): Mối quan hệ giữa Bounded Context và Microservice được mô tả như thế nào là ĐÚNG?</b></summary>
+
+**Các phương án:**
+- A. Một Microservice có thể thoải mái ôm lấy 3-4 Bounded Contexts khác nhau.
+- B. Một Bounded Context đại diện cho một ranh giới logic; một Microservice không bao giờ được vượt quá ranh giới của một Bounded Context.
+- C. Bounded Context và Microservice là hai thuật ngữ hoàn toàn giống hệt nhau về mọi mặt.
+- D. Mỗi Aggregate trong Bounded Context bắt buộc phải tách thành một Microservice riêng.
+**Đáp án đúng:** **B**
+**Giải thích chi tiết:**
+Bounded Context quy định ranh giới ngữ nghĩa (Ubiquitous Language). Nếu một Microservice ôm vượt quá ranh giới Bounded Context, nó sẽ làm pha tạp các ngôn ngữ và quy tắc nghiệp vụ. Một Bounded Context có thể chứa 1 hoặc nhiều Microservices, nhưng 1 Microservice tuyệt đối không vượt quá 1 Bounded Context.
+</details>
+
+<details>
+<summary><b>Câu 3 (Trắc nghiệm): Tại sao dùng chung Cơ sở dữ liệu (Shared Database) lại được coi là anti-pattern nguy hiểm nhất trong Microservices?</b></summary>
+
+**Các phương án:**
+- A. Vì Database không hỗ trợ lưu trữ dữ liệu lớn.
+- B. Vì nó phá vỡ tính tự chủ (Autonomy), tạo ra sự phụ thuộc chặt chẽ ở cấp độ lưu trữ và làm rò rỉ chi tiết triển khai nội bộ.
+- C. Vì nó khiến cho tốc độ truy vấn SQL bị chậm đi 10 lần.
+- D. Vì Microservices bắt buộc phải dùng NoSQL thay vì Relational Database.
+**Đáp án đúng:** **B**
+**Giải thích chi tiết:**
+Khi nhiều Microservices cùng nối trực tiếp vào 1 Database, bất kỳ sự thay đổi schema nào của service này cũng có thể làm gãy service khác. Đồng thời, nó phơi bày toàn bộ dữ liệu nội bộ ra ngoài, phá vỡ khả năng bảo vệ Invariants của Aggregates.
+</details>
+
+<details>
+<summary><b>Câu 4 (Tự luận kiến trúc): Hãy giải thích triết lý "Deep Services" của John Ousterhout và cách áp dụng nó vào việc nén giao diện public interface của Microservices.</b></summary>
+
+**Trả lời gợi ý:**
+Deep Services là những dịch vụ có giao diện API công khai đơn giản, nhỏ gọn (Simple Public Interface) nhưng bên trong thực thi một khối lượng nghiệp vụ và quy tắc bất biến phức tạp (Deep Functionality). 
+Áp dụng vào Microservices:
+1. **Nén Public Interface**: Chỉ công khai các DTOs tinh gọn qua Open-Host Service (OHS), không phơi bày các Entity hay bảng Database nội bộ ra ngoài.
+2. **Che giấu chi tiết triển khai**: Giúp các Client tương tác vô cùng đơn giản, đồng thời cho phép đội ngũ phát triển Microservice tự do refactor mã nguồn bên trong mà không làm ảnh hưởng đến các hệ thống tích hợp khác.
+</details>
+
+---
+## III. Lời khuyên cho Senior Architect
+> *"Đừng bắt đầu bằng Microservices chỉ vì nó đang là xu hướng công nghệ. Hãy bắt đầu bằng việc thấu hiểu Business Domain, xây dựng ranh giới Bounded Contexts vững chắc, và chỉ chuyển sang Microservices khi bạn thực sự cần sự tự chủ và khả năng mở rộng về mặt hạ tầng vật lý!"*

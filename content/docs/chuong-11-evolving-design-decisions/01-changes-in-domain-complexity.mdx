@@ -1,0 +1,74 @@
+---
+title: "11.1. Changes in Domain Complexity (Sự Tiến Hóa Độ Phức Tạp Của Miền)"
+description: "Phân tích sự dịch chuyển loại hình Subdomain theo thời gian và chiến lược refactor mẫu thiết kế nghiệp vụ (Transaction Script, Active Record sang Domain Model)."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt bài học" type="info">
+  Loại hình của một `Subdomain` không phải là một nhãn dán cố định vĩnh viễn. Theo sự phát triển của doanh nghiệp và biến động của thị trường, một Subdomain có thể tiến hóa hoặc thoái hóa giữa **Core**, **Supporting** và **Generic**. Bài học này hướng dẫn nhận biết các dấu hiệu chuyển dịch và chiến lược tái cấu trúc code tương ứng.
+</Callout>
+
+## I. Sự Dịch Chuyển Loại Hình Subdomain
+Một phần mềm thành công là phần mềm đồng hành cùng sự phát triển của doanh nghiệp. Trong quá trình đó, độ phức tạp và vai trò của các Subdomain sẽ liên tục biến đổi.
+```
+                  ┌─────────────────────────────────────────┐
+                  │          CORE SUBDOMAIN                 │
+                  │   (Lợi thế cạnh tranh độc quyền)       │
+                  └───────────▲─────────────────┬───────────┘
+                              │                 │
+     Supporting               │                 │  Core
+     nâng cấp thành Core      │                 │  thoái hóa thành Generic
+                              │                 │
+                  ┌───────────┴─────────────────▼───────────┐
+                  │    SUPPORTING / GENERIC SUBDOMAIN       │
+                  │    (Vận hành đơn giản / SaaS)           │
+                  └─────────────────────────────────────────┘
+```
+---
+## II. Các Kịch Bản Dịch Chuyển Phổ Biến & Chiến Lược Refactor
+### 1. Supporting Subdomain $\rightarrow$ Core Subdomain (Nâng cấp)
+#### a. Kịch bản thực tế:
+Một công ty bán hàng thương mại điện tử ban đầu có module **Gợi ý sản phẩm đơn giản** (chỉ hiển thị các sản phẩm bán chạy nhất - `Supporting Subdomain` dùng `Transaction Script`).
+Sau 2 năm, công ty phát hiện ra rằng việc cá nhân hóa gợi ý dựa trên thói quen mua sắm mang lại 60% doanh số. Nhóm kỹ sư quyết định phát triển thuật toán AI/ML riêng biệt. Lúc này, nó đã trở thành **Core Subdomain**!
+#### b. Dấu hiệu nhận biết:
+- Quy tắc nghiệp vụ ngày càng dày đặc, xuất hiện hàng loạt ràng buộc `Invariants`.
+- Code `Transaction Script` hoặc `Active Record` cũ trở nên rối rắm ("Spaghetti Code"), bất kỳ thay đổi nhỏ nào cũng gây lỗi trên toàn hệ thống.
+#### c. Chiến lược Refactor:
+1. Chiết xuất logic nghiệp vụ ra khỏi các thủ tục tuyến tính và các bảng Database.
+2. Xây dựng lại mô hình thành **Domain Model** (xác định các Aggregates, Entities, Value Objects).
+3. Chuyển đổi kiến trúc sang **Ports & Adapters** để tách biệt Core Domain khỏi hạ tầng.
+---
+## III. Core Subdomain $\rightarrow$ Generic Subdomain (Thoái hóa)
+#### a. Kịch bản thực tế:
+Một công ty khởi nghiệp tự xây dựng một **Hệ thống Tổng đài Chăm sóc Khách hàng (VoIP Call Center)** làm Core Subdomain vì thời đó chưa có giải pháp nào trên thị trường đáp ứng được.
+Nhiều năm sau, các giải pháp đám mây như Twilio, Amazon Connect ra đời với chi phí rẻ hơn 10 lần và tính năng vượt trội. Lúc này, tự duy trì tổng đài riêng trở thành gánh nặng. Nó thoái hóa thành **Generic Subdomain**.
+#### b. Chiến lược Refactor:
+- Không tiếp tục duy trì mô hình `Domain Model` cồng kềnh với hàng nghìn dòng code tự viết.
+- **Thay thế bằng giải pháp SaaS**: Tích hợp API của Twilio/Amazon Connect.
+- Loại bỏ toàn bộ code nghiệp vụ phức tạp cũ, chỉ giữ lại một Adapter kết nối đơn giản (`Transaction Script`).
+---
+## IV. Generic Subdomain $\rightarrow$ Core Subdomain (Tự chủ công nghệ)
+#### a. Kịch bản thực tế:
+Công ty logistics ban đầu dùng một phần mềm Quản lý Kho hàng (WMS) có sẵn trên thị trường (`Generic Subdomain`).
+Tuy nhiên, để tối ưu hóa tốc độ xuất kho cho các mô hình giao hàng siêu tốc (15 phút), phần mềm có sẵn không thể tùy biến được. Công ty quyết định tự xây dựng lại WMS thành **Core Subdomain** độc quyền.
+#### b. Chiến lược Refactor:
+- Tách Bounded Context đó ra khỏi các tích hợp thương mại cũ.
+- Thiết kế một **Domain Model** chuyên biệt đáp ứng nhu cầu tốc độ cao của doanh nghiệp.
+---
+## V. Bảng Tổng Hợp Chiến Lược Chuyển Đổi Mẫu Thiết Kế
+| Dịch chuyển Subdomain | Mẫu thiết kế ban đầu | Mẫu thiết kế mục tiêu | Hành động kỹ thuật chính |
+| :--- | :--- | :--- | :--- |
+| **Supporting $\rightarrow$ Core** | `Transaction Script` / `Active Record` | `Domain Model` | Encapsulate invariants, tạo Aggregates, chuyển sang Ports & Adapters. |
+| **Core $\rightarrow$ Generic** | `Domain Model` | SaaS / Off-the-shelf | Tích hợp Vendor API, đơn giản hóa code thành Integration Adapter. |
+| **Generic $\rightarrow$ Core** | External SaaS API | `Domain Model` / `Event Sourcing` | Xây dựng Bounded Context nội bộ mới, áp dụng DDD Tactical Patterns. |
+---
+<details>
+<summary><b>🔍 Kinh nghiệm thực chiến: Làm sao để refactor từ Active Record sang Domain Model? (Bấm để xem)</b></summary>
+
+Khi nâng cấp từ `Active Record` lên `Domain Model`, đừng đập bỏ toàn bộ Database!
+### Các bước refactor từng bước (Incremental Refactoring):
+1. **Tách biệt Data Model và Domain Model**: Giữ nguyên schema Database cũ. Tạo các lớp `Domain Entity` riêng biệt không chứa bất kỳ thuộc tính ORM nào.
+2. **Tạo Repository Interface**: Định nghĩa `IOrderRepository` trong Domain Layer.
+3. **Cài đặt Repository Adapter**: Trong Infrastructure Layer, dùng ORM/Active Record cũ để load dữ liệu từ DB, sau đó dùng một `Data Mapper` để ánh xạ dữ liệu đó thành `Domain Entity`.
+4. **Di chuyển Logic Nghiệp Vụ**: Chuyển các phương thức kiểm tra quy tắc nghiệp vụ từ Active Record / Service Layer vào bên trong `Domain Entity` / `Aggregate Root`.
+</details>

@@ -1,0 +1,100 @@
+---
+title: "8.1. Kiến trúc Phân tầng (Layered Architecture)"
+description: "Phân tích chuyên sâu về Layered Architecture: cấu trúc 3 tầng & 4 tầng, quy tắc phụ thuộc, ranh giới giữa Application Layer và Domain Layer, cùng các trường hợp sử dụng tối ưu."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt bài học" type="info">
+  **Layered Architecture** là một trong những mẫu kiến trúc kinh điển và phổ biến nhất. Nó chia hệ thống thành các lớp nằm ngang (horizontal layers), trong đó mỗi lớp đảm nhận một trách nhiệm kỹ thuật riêng biệt. Bài học này giải thích sự khác biệt giữa mô hình 3 tầng truyền thống và 4 tầng trong DDD, quy tắc phụ thuộc giữa các tầng, và khi nào nên áp dụng mẫu kiến trúc này.
+</Callout>
+
+## I. Tổng Quan Về Kiến Trúc Phân Tầng
+Trong **Layered Architecture**, codebase được phân chia thành các tầng nằm ngang riêng biệt. Mỗi tầng đại diện cho một mối quan tâm kỹ thuật (`technical concern`).
+Mục tiêu cốt lõi của việc phân tầng là **Phân tách trách nhiệm (Separation of Concerns)**:
+- Tầng giao diện không nên quan tâm đến việc dữ liệu được lưu trữ trong Postgres hay MongoDB.
+- Logic nghiệp vụ không nên quan tâm đến việc yêu cầu đến từ HTTP REST API, gRPC hay Command Line Interface (CLI).
+- Tầng lưu trữ dữ liệu không nên chứa các quy tắc nghiệp vụ phức tạp.
+```
+┌─────────────────────────────────────────────────────────┐
+│        Presentation Layer (UI / API Controller)         │
+└────────────────────────────┬────────────────────────────┘
+                             │ (gọi)
+                             ▼
+┌─────────────────────────────────────────────────────────┐
+│         Application Layer (Use Cases / Services)        │
+└────────────────────────────┬────────────────────────────┘
+                             │ (gọi)
+                             ▼
+┌─────────────────────────────────────────────────────────┐
+│           Domain Layer (Business Logic / Entities)      │
+└────────────────────────────┬────────────────────────────┘
+                             │ (gọi)
+                             ▼
+┌─────────────────────────────────────────────────────────┐
+│     Infrastructure Layer (DB Access / External APIs)    │
+└─────────────────────────────────────────────────────────┘
+```
+---
+## II. Các Tầng Cốt Lõi Trong Kiến Trúc 4 Tầng DDD
+Trong thiết kế DDD hiện đại, kiến trúc phân tầng thường được cấu trúc thành **4 tầng chính**:
+### 1. Tầng Giao Diện (Presentation Layer)
+- **Trách nhiệm**: Là điểm tiếp xúc đầu tiên với thế giới bên ngoài (Consumers). Tầng này nhận request, deserialize dữ liệu đầu vào (JSON/XML), thực hiện validation cơ bản về định dạng (Format Validation), và render dữ liệu trả về (Response DTOs).
+- **Thành phần**: REST API Controllers, GraphQL Resolvers, gRPC Endpoints, Web UI Controllers, CLI Commands.
+- **Lưu ý**: Tầng này **KHÔNG** chứa logic nghiệp vụ. Nó chỉ đóng vai trò dịch thuật giữa giao thức truyền tải kỹ thuật (HTTP/gRPC) và lệnh gọi ứng dụng.
+### 2. Tầng Ứng Dụng (Application Layer / Service Layer)
+- **Trách nhiệm**: Điều phối (`Orchestrate`) việc thực thi các Use Case của hệ thống. Tầng này đóng vai trò như một người điều phối giao thông (Traffic Controller).
+- **Nhiệm vụ chính**:
+  - Mở và commit Transaction (Quản lý ranh giới giao tác).
+  - Kiểm tra quyền truy cập (Authorization & Security).
+  - Tải Aggregate từ Repository, gọi các phương thức nghiệp vụ trên Aggregate, và lưu Aggregate trở lại Repository.
+  - Gửi thông báo (Email, SMS) hoặc phát xuất sự kiện tích hợp (`Integration Events`).
+- **Thành phần**: `Application Services`, `Command Handlers`, `Query Handlers`, `DTOs`.
+### 3. Tầng Nghiệp Vụ (Domain Layer / Business Logic Layer)
+- **Trách nhiệm**: Trái tim của ứng dụng — nơi chứa toàn bộ tri thức và quy tắc nghiệp vụ (`Invariants`, `Business Rules`).
+- **Thành phần**: `Entities`, `Value Objects`, `Aggregates`, `Domain Services`, `Domain Events`.
+- **Đặc điểm quan trọng**: Tầng này phải thuần túy thể hiện `Ubiquitous Language` của doanh nghiệp, độc lập tối đa khỏi các chi tiết công nghệ framework hay cơ sở dữ liệu.
+### 4. Tầng Cơ Sở Hạ Tầng (Infrastructure Layer)
+- **Trách nhiệm**: Cung cấp khả năng kỹ thuật để hỗ trợ các tầng trên hoạt động.
+- **Thành phần**:
+  - Database Access: ORM Mappings (Entity Framework, Hibernate), SQL Repositories, Redis Caching.
+  - External Services: REST Client gọi Stripe API, AWS S3 Client upload file, RabbitMQ/Kafka Client gửi tin nhắn.
+  - OS Services: File System Access, Clock/Time Provider.
+---
+## III. Quy Tắc Phụ Thuộc (Dependency Rule)
+Trong Layered Architecture truyền thống, chiều phụ thuộc tuân theo quy tắc **từ trên xuống dưới (Top-Down Dependency)**:
+```
+Presentation Layer ──► Application Layer ──► Domain Layer ──► Infrastructure Layer
+```
+- Một tầng chỉ có thể phụ thuộc vào các tầng ngay bên dưới nó (hoặc các tầng bên dưới nó theo mô hình Relaxed Layered Architecture).
+- Tầng bên dưới **không bao giờ** được phép biết thông tin hoặc gọi trực tiếp tầng bên trên nó.
+### Vấn đề của Layered Architecture truyền thống:
+Khi Tầng Nghiệp vụ (`Domain Layer`) phụ thuộc trực tiếp vào Tầng Truy xuất Dữ liệu (`Infrastructure Layer / Data Access Layer`), nó tạo ra sự gắn kết chặt chẽ (`Tight Coupling`):
+1. **Khó Unit Test**: Việc kiểm thử unit test cho Domain Model bắt buộc phải có Database thật hoặc gán đè connection string.
+2. **Bị rò rỉ chi tiết hạ tầng**: Các cấu trúc bảng DB (Database Schema) dễ xâm nhập và làm biến dạng mô hình đối tượng nghiệp vụ.
+> [!WARNING]
+> Nếu bạn thấy thuộc tính ORM Annotations (như `@Table`, `@Column`, `[Key]`) tràn ngập trong các Entity nghiệp vụ của Core Domain, đó là dấu hiệu `Domain Layer` đang bị lệ thuộc hoàn toàn vào `Infrastructure Layer`.
+---
+## IV. Khi Nào Nên Sử Dụng Layered Architecture?
+Layered Architecture không xấu, nó là sự lựa chọn tuyệt vời cho các ngữ cảnh phù hợp:
+### 1. Trường hợp nên dùng
+- **Supporting Subdomains** hoặc **Generic Subdomains**: Nơi logic nghiệp vụ đơn giản, không chứa các quy tắc phức tạp.
+- Hệ thống áp dụng mẫu thiết kế **Transaction Script** hoặc **Active Record**.
+- Các dự án nhỏ, CRUD-heavy, đòi hỏi tốc độ phát triển ban đầu (Time-to-Market) cực nhanh.
+### 2. Trường hợp KHÔNG nên dùng
+- **Core Subdomains** có độ phức tạp nghiệp vụ cao, quy tắc nghiệp vụ liên tục thay đổi.
+- Hệ thống cần tách biệt hoàn toàn logic nghiệp vụ để dễ dàng viết Automated Tests mà không phụ thuộc Database.
+- Khi đó, bạn nên chuyển sang kiến trúc **Ports & Adapters** (Hexagonal Architecture) hoặc **CQRS**.
+---
+<details>
+<summary><b>🔍 Phân tích sâu: Phân biệt Application Service và Domain Service (Bấm để xem)</b></summary>
+
+Ranh giới giữa `Application Service` và `Domain Service` rất dễ bị nhầm lẫn trong Layered Architecture:
+1. **Application Service**:
+   - Trả lời câu hỏi: *Hệ thống nên làm gì đối với Use Case này?*
+   - Không chứa bất kỳ quy tắc nghiệp vụ nào.
+   - Ví dụ: `CreateUserCommandHandler` — lấy input DTO, mở DB Transaction, gọi `User.Register()`, lưu DB, gửi email chào mừng qua `IEmailSender`, commit Transaction.
+2. **Domain Service**:
+   - Trả lời câu hỏi: *Quy tắc nghiệp vụ này thực thi như thế nào khi không thuộc về riêng một Aggregate nào?*
+   - Chứa thuần túy quy tắc nghiệp vụ.
+   - Ví dụ: `FundsTransferDomainService` — kiểm tra hạn mức chuyển tiền giữa 2 tài khoản ngân hàng khác nhau, đảm bảo số dư khả dụng và tính phí chuyển tiền theo công thức nghiệp vụ.
+</details>

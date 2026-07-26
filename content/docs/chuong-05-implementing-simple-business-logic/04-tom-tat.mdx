@@ -1,0 +1,80 @@
+---
+title: "Tóm Tắt & Bài Tập Củng Cố Chương 5"
+description: "Tổng kết các kiến thức cốt lõi về Transaction Script, Active Record và bộ câu hỏi luyện tập tư duy kiến trúc."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt bài học" type="info">
+  Bài học này tổng hợp toàn bộ các điểm then chốt của **Chương 5: Triển khai Business Logic đơn giản**, đồng thời cung cấp bài tập tình huống thực tế giúp bạn củng cố tư duy thiết kế hệ thống.
+</Callout>
+
+## I. Tổng Kết Các Điểm Cốt Lõi
+1. **Business Logic là trung tâm:** Đây là thành phần quan trọng nhất tạo nên giá trị nghiệp vụ cho phần mềm.
+2. **Transaction Script:**
+   - Đóng gói thao tác nghiệp vụ dưới dạng thủ tục tuần tự đơn giản.
+   - Yêu cầu bắt buộc là phải đảm bảo **tính giao dịch (Atomicity / Rollback)** để tránh làm hư hỏng dữ liệu (Data Corruption).
+   - Phù hợp cho **Supporting Subdomain** hoặc các tác vụ biến đổi dữ liệu (ETL).
+3. **Active Record:**
+   - Mở rộng Transaction Script khi ứng dụng xử lý các cấu trúc dữ liệu có quan hệ phức tạp.
+   - Đóng gói dữ liệu cùng các phương thức CRUD cơ bản trên chính đối tượng đó.
+   - Thích hợp cho các ứng dụng CRUD, Admin portal hoặc Generic Subdomain đơn giản.
+---
+## II. Bài Tập Củng Cố Kiến Thức (Exercises)
+<details>
+<summary><b>❓ Câu 1: Mẫu thiết kế nào sau đây nên được dùng để triển khai logic nghiệp vụ cho một Core Subdomain?</b></summary>
+
+A. Transaction Script  
+B. Active Record  
+C. Cả hai mẫu thiết kế trên đều KHÔNG nên dùng cho Core Subdomain  
+D. Cả hai mẫu thiết kế trên đều có thể dùng cho Core Subdomain  
+> **Đáp án đúng: C**  
+> **Giải thích:** Core Subdomain (Phân miền cốt lõi) là nơi tạo ra lợi thế cạnh tranh của doanh nghiệp và chứa các quy tắc nghiệp vụ rất phức tạp (Invariants). Cả Transaction Script và Active Record đều chỉ dành cho logic nghiệp vụ đơn giản. Đối với Core Subdomain, chúng ta cần các mẫu thiết kế nâng cao như **Domain Model** hoặc **Event-Sourced Domain Model** (sẽ học ở Chương 6 & 7).
+</details>
+
+<details>
+<summary><b>❓ Câu 2: Xét đoạn code thực thi kịch bản phân công ticket sau:</b></summary>
+
+```csharp
+public void CreateTicket(TicketData data) 
+{ 
+    var agent = FindLeastBusyAgent();
+    agent.ActiveTickets = agent.ActiveTickets + 1; 
+    agent.Save();
+    var ticket = new Ticket(); 
+    ticket.Id = Guid.NewGuid(); 
+    ticket.Data = data; 
+    ticket.AssignedAgent = agent; 
+    ticket.Save();
+    _alerts.Send(agent, "Bạn có ticket mới!"); 
+}
+```
+**Nếu không có cơ chế giao dịch cấp cao (high-level transaction), những vấn đề sai lệch dữ liệu nào có thể xảy ra?**
+A. Số lượng ticket active của agent bị tăng thêm 1 nhưng agent không thực sự được gán ticket mới nào.  
+B. Agent nhận được ticket mới nhưng không nhận được thông báo (alert).  
+C. Khi nhận ticket mới, bộ đếm ticket active của agent bị tăng nhiều hơn 1.  
+D. Tất cả các sự cố trên đều có thể xảy ra.
+> **Đáp án đúng: D**  
+> **Giải thích:** 
+> - Nếu `ticket.Save()` bị lỗi, `agent.ActiveTickets` đã lưu tăng 1 từ trước (Xảy ra A).
+> - Nếu `_alerts.Send()` ném exception sau khi ticket đã lưu thành công, agent có ticket nhưng không có thông báo (Xảy ra B).
+> - Nếu hai request chạy đồng thời mà không có khóa (Race condition), cả hai cùng đọc giá trị cũ và ghi đè sai bộ đếm (Xảy ra C).
+</details>
+
+<details>
+<summary><b>❓ Câu 3: Trong đoạn code ở Câu 2, bạn có phát hiện thêm trường hợp biên (edge case) nào khác có thể làm hỏng trạng thái hệ thống không?</b></summary>
+
+> **Gợi ý phân tích của Senior Dev:**  
+> Giả sử 2 request đồng thời gọi `FindLeastBusyAgent()`. Cả hai request đều xác định Agent X là người rảnh nhất. 
+> Request 1 đọc `ActiveTickets = 2`, cộng 1 thành 3 và gọi `Save()`.  
+> Request 2 cũng đọc `ActiveTickets = 2`, cộng 1 thành 3 và gọi `Save()`.  
+> **Kết quả:** Agent X được gán thêm 2 Ticket mới nhưng `ActiveTickets` chỉ tăng từ 2 lên 3! Hệ thống hoàn toàn bị sai lệch bộ đếm do tranh chấp đồng thời (Race Condition) thiếu cơ chế kiểm soát như Optimistic Concurrency Control.
+</details>
+
+<details>
+<summary><b>❓ Câu 4: Nhìn lại hệ thống WolfDesk (trong phần Mở đầu sách Learning DDD), những phân hệ nào có thể triển khai bằng Transaction Script hoặc Active Record?</b></summary>
+
+> **Gợi ý phân tích của Senior Dev:**  
+> Trong hệ thống WolfDesk:
+> - **Phân hệ quản lý danh mục phụ trợ (Categories, Tags management), Audit Log, Export báo cáo:** Đây là các **Supporting / Generic Subdomains** với quy trình đơn giản, có thể sử dụng **Active Record** hoặc **Transaction Script**.
+> - **Phân hệ lõi hỗ trợ khách hàng (Core Support Ticket Management - tự động phân công, chuyển cấp escalation, tính SLA):** Đây là **Core Subdomain**, bắt buộc phải áp dụng **Domain Model** (Chương 6).
+</details>

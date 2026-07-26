@@ -1,0 +1,55 @@
+---
+title: "04. Tóm tắt & Bài tập Chương 1"
+description: "Tổng kết toàn bộ kiến thức cốt lõi của Chương 1 và câu hỏi luyện tập phân tích Business Domain."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt chương" type="info">
+  Chương 1 trang bị cho kỹ sư phần mềm tư duy thiết kế chiến lược (Strategic Design): Hiểu rõ **Business Domain** (Miền nghiệp vụ) và phân loại chính xác các **Subdomain** (Core, Supporting, Generic) để đưa ra quyết định kiến trúc và phân bổ nguồn lực kỹ thuật hợp lý nhất.
+</Callout>
+
+## I. Tóm Tắt Các Điểm Cốt Lõi
+1. **Business Domain là môi trường sống của phần mềm**: Phần mềm được xây dựng để phục vụ mục tiêu kinh doanh. Mọi thiết kế kỹ thuật phải xuất phát từ việc thấu hiểu sâu sắc Business Domain.
+2. **Ba loại Subdomain chính**:
+   - **Core Subdomain**: Lợi thế cạnh tranh độc quyền, độ phức tạp cao, bắt buộc phải tự phát triển (In-house) bởi đội ngũ kỹ sư giỏi nhất.
+   - **Supporting Subdomain**: Phục vụ quy trình vận hành, không tạo sự khác biệt cạnh tranh, triển khai bằng mẫu thiết kế đơn giản hoặc outsource.
+   - **Generic Subdomain**: Bài toán chung của thị trường, sử dụng phần mềm thương mại mua sẵn (Off-the-shelf) hoặc dịch vụ SaaS API.
+3. **Domain Expert là chìa khóa**: Lập trình viên phải trao đổi trực tiếp với Domain Expert để nắm bắt đúng mô hình nghiệp vụ, tránh qua các tầng trung gian làm sai lệch thông tin.
+---
+## II. Bài Tập Củng Cố (Exercises)
+<details>
+<summary><b>❓ Câu 1: Phân biệt vai trò của Core Subdomain và Supporting Subdomain</b></summary>
+
+**Câu hỏi**: Điểm khác biệt quan trọng nhất giữa Core Subdomain và Supporting Subdomain là gì?
+- A. Core Subdomain dễ viết mã hơn Supporting Subdomain.
+- B. Core Subdomain tạo ra lợi thế cạnh tranh trực tiếp trên thị trường, còn Supporting Subdomain thì không.
+- C. Supporting Subdomain bắt buộc phải mua dịch vụ SaaS bên ngoài.
+- D. Cả hai loại Subdomain đều tạo ra lợi thế cạnh tranh ngang nhau.
+**Đáp án đúng**: **B**. Core Subdomain là vũ khí cạnh tranh cốt lõi giúp doanh nghiệp đánh bại đối thủ, trong khi Supporting Subdomain chỉ đóng vai trò hỗ trợ quy trình vận hành nội bộ.
+</details>
+
+<details>
+<summary><b>❓ Câu 2: Chiến lược cho Generic Subdomain</b></summary>
+
+**Câu hỏi**: Khi nhận diện một module trong hệ thống là Generic Subdomain (ví dụ: gửi Email Marketing hàng loạt), quyết định kiến trúc nào dưới đây là hợp lý nhất?
+- A. Phân công 5 Senior Dev tự viết lại toàn bộ SMTP server từ đầu để tối ưu hiệu năng.
+- B. Mua phần mềm thương mại hoặc tích hợp dịch vụ SaaS API như SendGrid / AWS SES.
+- C. Đóng gói module đó thành Core Subdomain để bán lại cho công ty khác.
+- D. Không triển khai tính năng gửi email nữa.
+**Đáp án đúng**: **B**. Với Generic Subdomain, giải pháp tối ưu chi phí và thời gian phát triển là sử dụng các sản phẩm hoặc dịch vụ thương mại sẵn có trên thị trường.
+</details>
+
+<details>
+<summary><b>❓ Câu 3: Phân tích Case Study WolfDesk</b></summary>
+
+**Tình huống**: Đọc mô tả hệ thống **WolfDesk** (nền tảng Helpdesk đa người dùng trong Phần Mở đầu cuốn sách):
+WolfDesk cung cấp nền tảng quản lý ticket hỗ trợ khách hàng. Hệ thống cho phép:
+- Quản lý và định tuyến tự động Ticket hỗ trợ tới nhân viên theo ca trực bằng thuật toán tối ưu.
+- Tự động co giãn hạ tầng trên Serverless để tiết kiệm chi phí.
+- Cho phép khách hàng cấu hình SSO (Single Sign-On) với hệ thống quản trị người dùng hiện tại của họ.
+**Yêu cầu**: Hãy phân loại các Subdomain cho WolfDesk.
+**Gợi ý phân tích**:
+1. **Core Subdomain**: *Hệ thống quản lý, phân loại và định tuyến Ticket tự động theo thuật toán tối ưu ca trực*. Đây là giá trị cốt lõi giúp WolfDesk bán dịch vụ cho các doanh nghiệp.
+2. **Supporting Subdomain**: *Hệ thống quản lý thông tin ca trực (Shift schedule) của nhân viên và danh mục sản phẩm hỗ trợ*.
+3. **Generic Subdomain**: *Tính năng Xác thực SSO / Đăng nhập đơn (Okta, Azure AD)* và *Hạ tầng điện toán Serverless (AWS Lambda / Azure Functions)*.
+</details>

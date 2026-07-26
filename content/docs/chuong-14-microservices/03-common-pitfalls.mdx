@@ -1,0 +1,75 @@
+---
+title: "03. Các Cạm bẫy Phổ biến"
+description: "Nhận diện và khắc phục các sai lầm nguy hiểm khi thiết kế Microservices: Shared Database, Distributed Monolith và Anemic Microservices."
+---
+
+<Callout title="Cảnh báo kiến trúc" type="info">
+Chuyển sang kiến trúc Microservices không phải là **"giải pháp vạn năng" (Silver Bullet)**. Nếu không tỉnh táo, bạn sẽ vướng vào các anti-patterns khiến hệ thống trở nên cực kỳ đắt đỏ, chậm chạp và khó bảo trì hơn cả hệ thống Monolith ban đầu.
+</Callout>
+
+## I. Nén Giao diện Công khai (Compressing Public Interfaces)
+Một nguyên lý quan trọng để giữ cho Microservices tự chủ là **Nén giao diện public (Compressing Public Interfaces)**.
+Giao diện public của một Microservice bao gồm tất cả các REST endpoints, gRPC services, Event Messages mà nó công khai ra bên ngoài.
+       +-------------------------------------------------------+
+       |                  CLIENT / OTHER SERVICES              |
+       +-------------------------------------------------------+
+                                   |
+                  (Nén Payload: DTOs tinh gọn qua OHS)
+```text
+       +-------------------------------------------------------+
+       |                  MICROSERVICE BOUNDARY                |
+       |  +-------------------------------------------------+  |
+       |  | Open-Host Service (OHS) API / Event Schemas     |  |
+       |  +-------------------------------------------------+  |
+       |  | Internal Domain Model & Private Entities        |  |
+       |  +-------------------------------------------------+  |
+       +-------------------------------------------------------+
+### Kỹ thuật thực thi:
+- **Áp dụng Open-Host Service (OHS)**: Định nghĩa hợp đồng API (API Contract / DTOs) tinh gọn độc lập với cấu trúc dữ liệu lưu trữ bên trong Database.
+- **Che giấu chi tiết triển khai (Encapsulation)**: Tuyệt đối không phơi bày các Entity nội bộ ra public API. Việc phơi bày Entity khiến các Client bị ràng buộc trực tiếp vào mã nguồn bên trong của Microservice.
+---
+## II. 4 Cạm bẫy Anti-patterns Nguy hiểm
+### 1. Shared Database between Microservices (Dùng chung Cơ sở dữ liệu)
+
+<Callout type="warning">
+**Anti-pattern nguy hiểm nhất**: Cho phép 2 hoặc nhiều Microservices truy cập trực tiếp vào cùng một Cơ sở dữ liệu (Database).
+</Callout>
+
+  +------------------+     +------------------+
+  |  MICROSERVICE A  |     |  MICROSERVICE B  |
+  +------------------+     +------------------+
+            \               /
+             \ (Direct SQL)/
+              v           v
+     +---------------------------------+
+     |   SHARED DATABASE (DÙNG CHUNG)  |
+     +---------------------------------+
+- **Tác hại**:
+  - Phá vỡ hoàn toàn tính tự chủ (Autonomy). Một sự thay đổi tên cột hoặc kiểu dữ liệu trong Database của Service A có thể làm gãy vỡ mã nguồn của Service B lập tức.
+  - Phá vỡ Invariants của Aggregates. Service B có thể cập nhật trực tiếp dòng dữ liệu mà không thông qua business logic kiểm tra của Service A.
+- **Khắc phục**: **Mỗi Microservice phải sở hữu Database riêng biệt**. Mọi sự trao đổi dữ liệu bắt buộc phải đi qua public APIs hoặc Asynchronous Events.
+---
+## III. Các Cạm bẫy Kiến trúc Khác
+### 1. Distributed Monolith (Monolith Phân tán)
+- **Biểu hiện**: Các Microservices giao tiếp đồng bộ (Synchronous HTTP/gRPC) chằng chịt với nhau theo chuỗi (Service A gọi B, B gọi C, C gọi D).
+- **Tác hại**:
+  - **Giảm độ tin cậy (Availability)**: Nếu Service D bị chết, toàn bộ chuỗi A, B, C đều bị gãy.
+  - **Latency bùng nổ**: Thời gian phản hồi của Service A bằng tổng thời gian phản hồi của tất cả các services trong chuỗi cộng lại.
+- **Khắc phục**: Chuyển sang giao tiếp bất đồng bộ dựa trên sự kiện (**Asynchronous Event-Driven Architecture**) kết hợp với mẫu **CQRS** và **Read Models**.
+---
+### 2. Anemic Microservices (Microservices Thiếu máu)
+- **Biểu hiện**: Dịch vụ chỉ đóng vai trò là một tầng bọc (wrapper) xung quanh Database, chỉ chứa các hàm CRUD đơn thuần mà không có business logic thực sự.
+- **Tác hại**: Logic nghiệp vụ bị đẩy ra ngoài Client hoặc bị phân tán rải rác khắp nơi, khiến việc kiểm soát quy tắc nghiệp vụ trở nên bất khả thi.
+- **Khắc phục**: Áp dụng mẫu **Domain Model** và **Aggregates** của DDD bên trong Microservice để tập trung hóa quy tắc nghiệp vụ.
+---
+### 3. Premature Microservices Decomposition (Chia Microservices Quá sớm)
+- **Biểu hiện**: Ngay từ khi khởi chạy dự án (Greenfield) khi chưa hiểu rõ miền nghiệp vụ và ranh giới Bounded Contexts, team đã vội vàng tách hệ thống thành hàng chục Microservices.
+- **Tác hại**: Vì ranh giới chưa ổn định, các ranh giới dịch vụ liên tục bị thay đổi, kéo theo chi phí refactoring vô cùng đắt đỏ.
+- **Khắc phục**: Bắt đầu bằng một **Modular Monolith** chuẩn mực. Khi ranh giới giữa các modules đã hoàn toàn định hình và có nhu cầu mở rộng vật lý thực sự, mới tiến hành bóc tách thành Microservices.
+---
+## IV. Tóm tắt bài học
+- **Nén Public Interface**: Chỉ công khai DTOs tinh gọn qua OHS, tuyệt đối che giấu Entity nội bộ.
+- **Mỗi Microservice sở hữu 1 Database riêng**: Tuyệt đối cấm dùng Shared Database.
+- Tránh xa **Distributed Monolith** bằng cách chuyển giao tiếp sang kiến trúc bất đồng bộ dựa trên sự kiện (EDA).
+- Hãy bắt đầu bằng **Modular Monolith** trước khi nghĩ đến việc chia nhỏ Microservices quá sớm (Premature Decomposition).```
+```

@@ -1,0 +1,54 @@
+---
+title: "01. Business Domain là gì?"
+description: "Khái niệm Business Domain (Miền nghiệp vụ), mục tiêu cốt lõi và mối liên hệ với kiến trúc phần mềm."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Điểm cốt lõi" type="info">
+  **Business Domain** (Miền nghiệp vụ) xác định lĩnh vực hoạt động và chuyên môn cốt lõi của một doanh nghiệp. Đó là lý do tồn tại của doanh nghiệp, cách thức họ tạo ra giá trị cho khách hàng và chiến lược để cạnh tranh trên thị trường. Phần mềm chỉ thực sự mang lại giá trị khi nó phản ánh chính xác và phục vụ đắc lực cho Business Domain.
+</Callout>
+
+## I. Định nghĩa Business Domain (Miền Nghiệp vụ)
+Trong phần mềm thương mại, **Business Domain** đại diện cho không gian bài toán (problem space) mà công ty đang vận hành. Nó bao gồm toàn bộ các quy trình nghiệp vụ, quy tắc hoạt động, đối tượng phục vụ, khách hàng và các bên liên quan.
+Ví dụ thực tế:
+- **FedEx**: Business Domain là *Logistics & Vận tải hàng hóa toàn cầu*.
+- **Starbucks**: Business Domain là *Cà phê & Trải nghiệm chuỗi bán lẻ*.
+- **Uber**: Business Domain là *Kết nối dịch vụ di chuyển & giao vận theo yêu cầu (On-demand Mobility)*.
+```text
++-------------------------------------------------------------------------+
+|                             BUSINESS DOMAIN                             |
+|  - Khách hàng (Customers)        - Quy trình nghiệp vụ (Processes)      |
+|  - Sản phẩm/Dịch vụ (Products)   - Quy định & Chính sách (Rules)        |
+|  - Đối thủ & Chiến lược          - Mô hình doanh thu (Revenue Model)    |
++-------------------------------------------------------------------------+
+                                    |
+                                    v
++-------------------------------------------------------------------------+
+|                            SOFTWARE SYSTEM                              |
+|  - Mô hình hóa bài toán nghiệp vụ thành mã nguồn có thể thực thi        |
++-------------------------------------------------------------------------+
+```
+## II. Các Khía Cạnh Quan Trọng của Business Domain
+### 1. Phạm vi và Ngữ cảnh (Domain Context)
+Một tập đoàn hoặc doanh nghiệp lớn có thể hoạt động trên nhiều Business Domain khác nhau. 
+Chẳng hạn như **Amazon**:
+- Miền nghiệp vụ ban đầu: *Bán lẻ sách trực tuyến*.
+- Miền nghiệp vụ mở rộng: *Sàn thương mại điện tử đa mặt hàng (E-commerce Marketplace)*.
+- Miền nghiệp vụ mới: *Điện toán đám mây (Amazon Web Services - AWS)*.
+Mỗi Business Domain có các quy luật, mô hình doanh thu và tập khách hàng mục tiêu hoàn toàn riêng biệt.
+### 2. Sự tiến hóa theo thời gian (Domain Evolution)
+Business Domain không bao giờ đứng yên. Khi thị trường chuyển dịch, đối thủ xuất hiện hoặc hành vi người dùng thay đổi, doanh nghiệp buộc phải tiến hóa. Một hệ thống phần mềm có kiến trúc tốt phải có khả năng thích ứng linh hoạt (co-evolve) cùng với sự thay đổi của Business Domain mà không rơi vào tình trạng đập đi viết lại từ đầu (rewrite).
+## III. Mối Liên Hệ Giữa Phần Mềm và Business Domain
+Tại sao Domain-Driven Design lại đặt việc phân tích Business Domain làm trọng tâm?
+1. **Phần mềm là hình ảnh phản chiếu của nghiệp vụ**: Code bạn viết ra chính là sự số hóa các quy tắc nghiệp vụ (business rules). Nếu hiểu sai nghiệp vụ, bạn sẽ viết ra một phần mềm giải quyết sai bài toán.
+2. **Tránh bẫy quá tải kỹ thuật (Over-engineering)**: Rất nhiều đội ngũ kỹ thuật cố gắng xây dựng các kiến trúc microservices phức tạp cho một miền nghiệp vụ vô cùng đơn giản, gây lãng phí ngân sách và nguồn lực vô ích.
+3. **Tối ưu hóa nguồn lực phát triển**: Bằng cách phân tích Business Domain, bạn sẽ biết chính xác phần nào của hệ thống cần đầu tư những kỹ sư giỏi nhất (Core Subdomain) và phần nào nên mua sẵn các giải pháp thương mại (Generic Subdomain).
+<details>
+<summary><b>🔍 Góc nhìn Senior Architect: "Software as a Business Enabler"</b></summary>
+
+Một Senior Architect không nhìn hệ thống thuần túy dưới góc độ công nghệ như "tôi dùng React, Go, Kafka hay PostgreSQL". Trong mọi quyết định thiết kế, họ luôn đặt các câu hỏi nghiệp vụ:
+- *Tính năng này giúp tăng doanh thu hay giảm thiểu chi phí vận hành cho công ty như thế nào?*
+- *Luồng xử lý này có tuân thủ đúng các quy định pháp lý và cam kết SLA với khách hàng không?*
+- *Làm sao để kiến trúc phần mềm đủ linh hoạt khi ban giám đốc thay đổi chiến lược kinh doanh trong quý tới?*
+Khi coi phần mềm là công cụ thúc đẩy kinh doanh (Business Enabler), bạn sẽ ra các quyết định kiến trúc cân bằng, thực tế và mang lại giá trị thực sự cho doanh nghiệp.
+</details>

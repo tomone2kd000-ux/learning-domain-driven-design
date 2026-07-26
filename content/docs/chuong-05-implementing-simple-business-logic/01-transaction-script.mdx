@@ -1,0 +1,128 @@
+---
+title: "Mẫu Thiết Kế Transaction Script"
+description: "Phân tích mẫu thiết kế Transaction Script, cơ chế đảm bảo tính giao dịch và 3 cạm bẫy hỏng dữ liệu phổ biến."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt bài học" type="info">
+  **Transaction Script** là mẫu thiết kế đơn giản nhất để triển khai logic nghiệp vụ. Mô hình này tổ chức mã nguồn dưới dạng các thủ tục (procedure), trong đó mỗi thủ tục xử lý trọn vẹn một yêu cầu nghiệp vụ từ client và phải đảm bảo tính giao dịch (transactional integrity) tuyệt đối.
+</Callout>
+
+## I. Khái Niệm Transaction Script
+Theo định nghĩa của Martin Fowler trong cuốn *Patterns of Enterprise Application Architecture*:
+> *"Organizes business logic by procedures where each procedure handles a single request from the presentation."*  
+> *(Tổ chức logic nghiệp vụ theo dạng các thủ tục, trong đó mỗi thủ tục xử lý duy nhất một yêu cầu đến từ tầng giao diện/trình diễn).*
+Giao diện công khai (public interface) của một hệ thống có thể nhìn nhận như một tập hợp các giao dịch nghiệp vụ mà người dùng hoặc hệ thống bên ngoài có thể thực thi. Các giao dịch này có thể là đọc dữ liệu, cập nhật thông tin, hoặc kết hợp cả hai.
+```mermaid
+graph LR
+    Client[Consumer / UI] -->|Invoke Request| TS1[Transaction Script 1: Load & Convert]
+    Client -->|Invoke Request| TS2[Transaction Script 2: Update User Status]
+    TS1 --> DB[(Database)]
+    TS2 --> DB
+```
+Trong mẫu **Transaction Script**, ranh giới đóng gói (encapsulation boundary) nằm ngay ở cấp độ từng thủ tục công khai.
+---
+## II. Triển Khai (Implementation)
+Mỗi **Transaction Script** được triển khai như một hàm thủ tục tuần tự, trực diện. Nó có thể truy cập trực tiếp vào cơ sở dữ liệu hoặc thông qua một lớp trừu tượng lưu trữ mỏng (thin data access layer).
+Yêu cầu bắt buộc duy nhất của một Transaction Script là **tính giao dịch (transactional behavior)**:
+- Mỗi thao tác phải thành công hoàn toàn (commit) hoặc thất bại hoàn toàn (rollback / compensating action).
+- Hệ thống tuyệt đối không bao giờ được phép rơi vào trạng thái lấp lửng hoặc dữ liệu bị bất hợp lệ (invalid state).
+<details>
+<summary><b>💻 Ví dụ code: Kịch bản chuyển đổi JSON sang XML đảm bảo tính giao dịch</b></summary>
+
+```csharp
+public void ProcessJobScript()
+{
+    DB.StartTransaction();
+try
+    {
+        var job = DB.LoadNextJob();
+        var json = LoadFile(job.Source);
+        var xml = ConvertJsonToXml(json);
+        WriteFile(job.Destination, xml.ToString());
+        DB.MarkJobAsCompleted(job);
+        DB.Commit();
+    }
+    catch (Exception ex)
+    {
+        DB.Rollback();
+        Log.Error(ex, "Thao tác thất bại, đã rollback giao dịch.");
+        throw;
+    }
+}
+```
+</details>
+
+---
+## III. Cạm Bẫy "It's Not That Easy!" & 3 Nguyên Nhân Gây Hỏng Dữ Liệu (Data Corruption)
+Mặc dù có vẻ vô cùng đơn giản, **Transaction Script** lại là mẫu thiết kế rất dễ bị triển khai sai trong thực tế. Rất nhiều sự cố nghiêm trọng trên môi trường Production xuất phát từ việc vi phạm tính giao dịch của kịch bản.
+### 1. Thiếu tính giao dịch (Lack of Transactional Behavior)
+Một lỗi rất phổ biến là thực thi nhiều câu lệnh thay đổi dữ liệu mà không bọc chúng trong một Database Transaction duy nhất.
+<details>
+<summary><b>⚠️ Ví dụ cạm bẫy 1: Cập nhật User và Ghi log không cùng Transaction</b></summary>
+
+```csharp
+public class LogVisit
+{
+    public void Execute(Guid userId)
+    {
+        // Câu lệnh 1: Cập nhật thông tin truy cập của User
+        _db.Execute("UPDATE Users SET LastVisit = @now WHERE Id = @userId", new { now = DateTime.UtcNow, userId });
+        // Giả sử ứng dụng bị sập server, đứt kết nối mạng hoặc câu lệnh 2 ném Exception
+        // Câu lệnh 2: Chèn bản ghi log vào VisitsLog
+        _db.Execute("INSERT INTO VisitsLog (UserId, VisitDate) VALUES (@userId, @now)", new { userId, now = DateTime.UtcNow });
+    }
+}
+```
+**Hậu quả:** Trạng thái trong bảng `Users` đã bị thay đổi nhưng bảng `VisitsLog` lại thiếu dữ liệu. Hệ thống rơi vào trạng thái bất nhất không thể tự khôi phục.
+</details>
+
+---
+### 2. Thực thi tuần tự không an toàn (Sequential Executions)
+Thực hiện các bước thay đổi dữ liệu theo thứ tự nhưng bước sau bị lỗi dẫn đến dữ liệu ở bước trước đã ghi lại trở thành "dữ liệu rác".
+<details>
+<summary><b>⚠️ Ví dụ cạm bẫy 2: Phân công Ticket cho Agent</b></summary>
+
+```csharp
+public void CreateTicket(TicketData data)
+{
+    var agent = FindLeastBusyAgent();
+    // Bước 1: Tăng số lượng ticket active của agent
+    agent.ActiveTickets = agent.ActiveTickets + 1;
+    agent.Save(); // Đã lưu vào DB!
+    // Bước 2: Khởi tạo Ticket mới
+    var ticket = new Ticket {
+        Id = Guid.NewGuid(),
+        Data = data,
+        AssignedAgent = agent
+    };
+    // Nếu dòng lưu Ticket này ném Exception (trùng ID, đứt kết nối DB...):
+    ticket.Save(); 
+    _alerts.Send(agent, "Bạn có ticket mới!");
+}
+```
+**Hậu quả:** `ActiveTickets` của Agent đã tăng lên 1, nhưng Ticket thực tế lại chưa bao giờ được tạo! Agent sẽ bị đếm khống số ticket đang xử lý.
+</details>
+
+---
+### 3. Tranh chấp đồng thời (Race Conditions)
+Khi hai request được gửi tới gần như cùng một thời điểm, nếu không có cơ chế khóa thích hợp (Pessimistic / Optimistic Locking), cả hai request đều có thể đọc dữ liệu cũ và ghi đè lên nhau.
+<details>
+<summary><b>⚠️ Ví dụ cạm bẫy 3: Ghi đè đồng thời (Concurrent Overwrite)</b></summary>
+
+- **Thread A** đọc `agent.ActiveTickets = 5`.
+- **Thread B** đọc `agent.ActiveTickets = 5`.
+- Thread A cộng 1 thành 6 và gọi `Save()`.
+- Thread B cộng 1 thành 6 và gọi `Save()`.
+- **Kết quả:** Đã có 2 ticket mới được gán cho Agent nhưng bộ đếm `ActiveTickets` chỉ tăng lên 1 (từ 5 lên 6) thay vì 2.
+</details>
+
+---
+## IV. Đánh Giá Mẫu Thiết Kế Transaction Script
+| Ưu điểm | Nhược điểm |
+| :--- | :--- |
+| Dễ hiểu, dễ cài đặt, chi phí phát triển ban đầu thấp. | Rất dễ biến thành **Đống bùn lầy code (Big Ball of Mud)** nếu nghiệp vụ phình to. |
+| Hiệu năng cao do truy cập DB trực tiếp, không tốn overhead trừu tượng. | Code lặp đi lặp lại (duplication) khi xử lý các cấu trúc dữ liệu phức tạp. |
+| Phù hợp cho các ứng dụng nhỏ, thủ tục ETL hoặc Supporting Subdomain. | Phụ thuộc nặng nề vào kỷ luật quản lý Transaction của lập trình viên. |
+> **Ghi chú của Senior Dev:**  
+> Dù Transaction Script đôi khi bị xem là một antipattern khi áp dụng sai chỗ, hãy nhớ rằng **nó là nền tảng cho mọi mẫu thiết kế nâng cao sau này**. Ngay cả trong kiến trúc Application Service của DDD hay Command Handlers trong CQRS, bản thân từng Handler xử lý Use Case về bản chất cũng hoạt động như một Transaction Script điều phối các Aggregate!

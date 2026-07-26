@@ -1,0 +1,46 @@
+---
+title: "02. Chiến lược Strangler Fig Pattern"
+description: "Phương pháp từng bước bóc tách hệ thống Monolith cũ bằng Strangler Fig Pattern, Anticorruption Layer và tái cấu trúc chiến thuật."
+---
+
+<Callout title="Bản chất chiến lược" type="info">
+Cố gắng đập đi xây lại toàn bộ một hệ thống Monolith cũ (Big Bang Rewriting) là con đường ngắn nhất dẫn đến thất bại trong các dự án phần mềm lớn. **Strangler Fig Pattern** cung cấp một chiến lược hiện đại hóa an toàn: từng bước "siết cổ" hệ thống cũ bằng cách tách dần các Bounded Contexts mới cho đến khi monolith cũ hoàn toàn biến mất.
+</Callout>
+
+## I. Mẫu thiết kế Strangler Fig Pattern
+Tên gọi **Strangler Fig** được **Martin Fowler** đặt dựa theo hình ảnh loài cây si trong tự nhiên: nó gieo mầm trên các cành cao của cây chủ, phát triển các rễ không khí rủ xuống đất, dần dần bao bọc xung quanh thân cây chủ và cuối cùng thay thế hoàn toàn cây chủ đó.
+```
+       +-------------------------------------------------------+
+       |                  API GATEWAY / ROUTER                 |
+       +-------------------------------------------------------+
+                              /         \
+                 (Traffic mới)/           \(Traffic cũ)
+                             v             v
+       +-----------------------+     +-------------------------+
+       |   BOUNDED CONTEXT MỚI |     |   MONOLITH CŨ (LEGACY)  |
+       |  (Clean DDD Codebase) |<===>|   (Đống bùn lầy code)   |
+       +-----------------------+ ACL +-------------------------+
+```
+### Quy trình 4 bước bóc tách theo Strangler Fig:
+1. **Định tuyến (Intercept Requests)**: Đặt một **API Gateway** hoặc Reverse Proxy phía trước hệ thống Monolith để kiểm soát toàn bộ luồng request.
+2. **Phát triển Module mới (Implement New Bounded Context)**: Khi có một requirement mới hoặc cần bóc tách một Core Subdomain, hãy phát triển nó như một Bounded Context độc lập bên ngoài Monolith với kiến trúc DDD chuẩn chỉnh.
+3. **Bảo vệ bằng Anticorruption Layer (ACL)**: Sử dụng mẫu **ACL** để dịch chuyển dữ liệu và mô hình giữa Context mới và Monolith cũ, ngăn không cho các thiết kế xập xệ của Monolith làm ô nhiễm codebase mới.
+4. **Chuyển giao Traffic & Xóa bỏ Code cũ (Cut-over & Retire)**: Cấu hình Gateway để chuyển hướng toàn bộ traffic của tính năng đó sang Bounded Context mới, sau đó xóa bỏ phần mã nguồn tương ứng trong Monolith.
+---
+## II. Chiến lược Hiện đại hóa Chiến lược & Chiến thuật
+### 1. Hiện đại hóa Chiến lược (Strategic Modernization)
+Nút thắt lớn nhất của dự án Brownfield là mối quan hệ chằng chịt giữa các thành phần. Hãy áp dụng các mẫu tích hợp Context Map của DDD:
+- **Anticorruption Layer (ACL)**: Đặt ở phía Bounded Context mới để chủ động chuyển đổi mô hình dữ liệu khi giao tiếp với hệ thống cũ.
+- **Open-Host Service (OHS)**: Nếu Monolith cũ cung cấp dữ liệu cho nhiều hệ thống mới, hãy bọc nó lại bằng một API chuẩn hóa (OHS) thay vì cho phép truy cập trực tiếp vào Database của Monolith.
+- **Separate Ways**: Nếu chi phí tích hợp một tính năng phụ trợ từ Monolith cũ quá cao, hãy cân nhắc tự viết mới hoàn toàn độc lập (Separate Ways).
+### 2. Hiện đại hóa Chiến thuật (Tactical Modernization)
+Song song với việc bóc tách kiến trúc, mã nguồn bên trong cũng cần được nâng cấp:
+- **Nuôi dưỡng Ubiquitous Language**: Bắt đầu đổi tên các biến, hàm, class và bảng trong database để phản ảnh đúng từ vựng nghiệp vụ hiện tại thay vì dùng các thuật ngữ kỹ thuật viết tắt tối nghĩa.
+- **Tái cấu trúc thiết kế mã nguồn**:
+  - Chuyển đổi các logic nghiệp vụ phức tạp từ **Transaction Script** / **Active Record** sang **Domain Model**.
+  - Nếu domain đòi hỏi khôi phục toàn bộ lịch sử biến động và tính minh bạch cao, hãy cân nhắc nâng cấp lên **Event-Sourced Domain Model**.
+---
+## III. Tóm tắt bài học
+- **Tránh xa chiến lược Big Bang Rewriting**: Luôn ưu tiên tái cấu trúc từng bước (incremental modernization).
+- **Strangler Fig Pattern** kết hợp với **API Gateway** và **ACL** là giải pháp chuẩn mực để bóc tách Monolith.
+- Hiện đại hóa phải diễn ra đồng bộ ở cả cấp độ **Chiến lược** (ranh giới Context) và **Chiến thuật** (mẫu thiết kế mã nguồn & Ubiquitous Language).

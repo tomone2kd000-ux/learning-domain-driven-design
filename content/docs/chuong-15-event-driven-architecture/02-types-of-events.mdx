@@ -1,0 +1,101 @@
+---
+title: "15.2. Các Loại Event trong Kiến Trúc Hướng Sự Kiện"
+description: "Phân tích chuyên sâu 3 loại sự kiện chính: Event Notification, Event-Carried State Transfer (ECST) và Domain Event cùng ma trận lựa chọn kiến trúc."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tổng quan bài học" type="info">
+  **15.2. Các Loại Event** — Không phải mọi Event đều được tạo ra như nhau. Bài học này phân chia Event thành 3 mô hình cốt lõi: Event Notification, Event-Carried State Transfer (ECST), và Domain Event. Bạn sẽ học cách phân biệt ngữ nghĩa, ưu nhược điểm kỹ thuật của từng loại và cách lựa chọn mô hình phù hợp để tránh làm rò rỉ tri thức nghiệp vụ (domain leakage) hoặc gây quá tải hệ thống.
+</Callout>
+
+## I. Ba Loại Event Trong Kiến Trúc Hướng Sự Kiện
+Khi thiết kế hệ thống EDA, việc gắn nhãn chung chung "Event" cho tất cả các thông điệp phát đi thường dẫn đến các quyết định thiết kế sai lầm. Trong thực tế, các sự kiện được chia làm **3 mô hình kiến trúc độc lập**:
+```
+                       ┌─────────────────────────┐
+                       │     TYPES OF EVENTS     │
+                       └────────────┬────────────┘
+                                    │
+         ┌──────────────────────────┼──────────────────────────┐
+         ▼                          ▼                          ▼
+┌──────────────────┐      ┌──────────────────┐      ┌──────────────────┐
+│Event Notification│      │  Event-Carried   │      │   Domain Event   │
+│                  │      │  State Transfer  │      │                  │
+│ (Thông báo tin)  │      │     (ECST)       │      │ (Sự kiện nghiệp  │
+│                  │      │                  │      │       vụ)        │
+└──────────────────┘      └──────────────────┘      └──────────────────┘
+```
+---
+## II. Phân Tích Chi Tiết Từng Loại Event
+### 1. Event Notification (Sự kiện thông báo)
+**Event Notification** là mô hình trong đó thông điệp sự kiện chỉ đóng vai trò như một "thông báo tinh gọn" báo hiệu rằng một sự thay đổi trạng thái vừa xảy ra ở phía Publisher.
+- **Đặc điểm Payload**: Payload cực kỳ tối giản, thường chỉ chứa loại sự kiện, timestamp và các ID định danh liên quan (ví dụ: `order-id`, `customer-id`).
+- **Luồng xử lý**: Khi Subscriber nhận được Event Notification, nếu nó cần thông tin chi tiết để xử lý công việc, nó **phải thực hiện một cuộc gọi API ngược lại (callback HTTP/gRPC)** đến Publisher để lấy thêm dữ liệu.
+```mermaid
+sequenceDiagram
+    participant Publisher as Order Service
+    participant Broker as Message Broker
+    participant Subscriber as Shipping Service
+    Publisher->>Broker: Publish "OrderPlaced" (order-id: 123)
+    Broker->>Subscriber: Deliver "OrderPlaced"
+    Note over Subscriber: Cần thông tin địa chỉ giao hàng!
+    Subscriber->>Publisher: GET /orders/123 (Synchronous Callback)
+    Publisher-->>Subscriber: Return Order Details (Address, Items)
+```
+#### Ưu điểm:
+- **Bảo vệ tính đóng gói (Encapsulation)**: Publisher không rò rỉ các chi tiết dữ liệu không cần thiết ra bên ngoài.
+- **Kích thước gói tin nhỏ**: Tiết kiệm băng thông truyền tải trên Message Bus.
+#### Nhược điểm:
+- **Tạo ra Temporal & Functional Coupling**: Subscriber bị phụ thuộc vào tính sẵn sàng của Publisher API. Nếu Publisher bị sập (down), Subscriber cũng không thể hoàn tất công việc.
+- **Nguy cơ gây quá tải (Thundering Herd Problem)**: Khi một sự kiện quan trọng phát ra cho 100 Subscriber, 100 Subscriber đó sẽ đồng loạt dồn HTTP request truy vấn ngược lại Publisher.
+---
+### 2. Event-Carried State Transfer - ECST (Chuyển giao trạng thái qua sự kiện)
+**Event-Carried State Transfer (ECST)** là giải pháp triệt để cho vấn đề phụ thuộc của Event Notification. Trong mô hình này, thông điệp sự kiện chứa **toàn bộ dữ liệu trạng thái vừa thay đổi** của Entity/Aggregate.
+- **Đặc điểm Payload**: Dữ liệu phong phú (rich payload), chứa snapshot đầy đủ của bản ghi dữ liệu sau khi cập nhật.
+- **Luồng xử lý**: Subscriber nhận được ECST sẽ tự giải mã dữ liệu và cập nhật vào cơ sở dữ liệu nội bộ (Local Database/Cache) của chính nó. Khi cần xử lý công việc, Subscriber chỉ cần đọc dữ liệu từ DB cục bộ mà **không bao giờ phải gọi ngược lại Publisher**.
+```mermaid
+sequenceDiagram
+    participant Publisher as Customer Service
+    participant Broker as Message Broker
+    participant Subscriber as CRM Service
+    Publisher->>Broker: Publish "CustomerUpdated" (Full Payload: ID, Name, Address, Tier...)
+    Broker->>Subscriber: Deliver "CustomerUpdated"
+    Note over Subscriber: Cập nhật thông tin vào Local DB!
+    Subscriber->>Subscriber: Save to Local DB
+```
+#### Ưu điểm:
+- **Tính tự chủ cao (High Autonomy & Availability)**: Subscriber hoàn toàn độc lập với Publisher. Dù Publisher sập hoàn toàn, Subscriber vẫn hoạt động bình thường nhờ dữ liệu đã lưu trữ cục bộ.
+- **Tối ưu hiệu năng truy vấn**: Không phát sinh network call đồng bộ qua lại giữa các service.
+#### Nhược điểm:
+- **Dư thừa dữ liệu (Data Redundancy)**: Dữ liệu bị sao chép (replicated) ở nhiều nơi trong hệ thống.
+- **Tăng tính phức tạp về tính nhất quán (Eventual Consistency)**: Có khoảng trễ thời gian giữa lúc Publisher đổi dữ liệu và lúc tất cả Subscriber đồng bộ xong dữ liệu mới.
+- **Phá vỡ ranh giới dữ liệu (Encapsulation Breach)**: Đòi hỏi Publisher phải cân nhắc kỹ những field nào được phép đưa vào ECST payload.
+---
+### 3. Domain Event (Sự kiện nghiệp vụ)
+**Domain Event** là sự kiện phản ánh chính xác một cột mốc nghiệp vụ quan trọng được định nghĩa trong **Ubiquitous Language** của Bounded Context.
+Khác với 2 loại kỹ thuật ở trên, Domain Event ưu tiên diễn tả **ý định và bối cảnh nghiệp vụ** (Business Intent) thay vì chỉ phục vụ việc đồng bộ dữ liệu thuần túy.
+#### Phân biệt Domain Event với Event Notification & ECST:
+- **Khác với Event Notification**: Domain Event mang đầy đủ các trường dữ liệu liên quan trực tiếp đến sự kiện đó (ví dụ: `OrderApprovedEvent` chứa `orderId`, `approvedBy`, `approvalReason`, `totalAmount`) để Subscriber có đủ ngữ cảnh xử lý mà không cần gọi callback không cần thiết.
+- **Khác với ECST**: Domain Event **không** cố gắng đóng gói toàn bộ snapshot đại diện cho Entity (như địa chỉ, lịch sử mua hàng...). Nó chỉ chứa những thông tin thực sự gắn liền với khoảnh khắc sự kiện xảy ra.
+---
+## III. So Sánh & Ma Trận Lựa Chọn Loại Event
+| Tiêu chí | Event Notification | ECST | Domain Event |
+| :--- | :--- | :--- | :--- |
+| **Mục đích chính** | Báo hiệu sự thay đổi | Đồng bộ dữ liệu cục bộ | Truyền tải mốc nghiệp vụ |
+| **Kích thước Payload** | Rất nhỏ (ID, Type) | Rất lớn (Full Snapshot) | Vừa phải (Contextual data) |
+| **Truy vấn ngược (Callback)** | Bắt buộc (gây tải API) | Không bao giờ | Hiếm khi |
+| **Mức độ độc lập (Autonomy)** | Thấp | Rất cao | Cao |
+| **Rủi ro rò rỉ dữ liệu** | Thấp | Cao | Thấp đến Vừa |
+| **Phù hợp nhất cho** | Hệ thống bảo mật cao, ít traffic | Hệ thống truy vấn cao, cần cô lập lỗi | Tích hợp quy trình nghiệp vụ cốt lõi |
+---
+<details>
+<summary><b>🔍 Ví dụ kịch bản thực tế: Cảnh báo khẩn cấp & Hệ thống Tìm kiếm (Bấm để xem)</b></summary>
+
+### Kịch bản 1: Hệ thống cảnh báo thời tiết khẩn cấp (Emergency Alert System)
+- **Yêu cầu**: Khi có giông bão, trung tâm phát đi thông báo khẩn cấp tới 10 triệu điện thoại thông minh.
+- **Lựa chọn kiến trúc**: Sử dụng **Event Notification**.
+- **Giải thích**: Không thể dùng ECST gửi cả dữ liệu bản đồ địa hình nặng hàng trăm MB cho 10 triệu máy cùng lúc. Chỉ cần phát tin thông báo kèm tọa độ tâm bão ngắn gọn.
+### Kịch bản 2: Service Tìm kiếm (Search Service) cần hiển thị danh sách sản phẩm
+- **Yêu cầu**: Search Service cần index dữ liệu tên sản phẩm, giá, danh mục để phục vụ tìm kiếm siêu tốc.
+- **Lựa chọn kiến trúc**: Sử dụng **Event-Carried State Transfer (ECST)**.
+- **Giải thích**: Khi Catalog Service thêm hoặc sửa sản phẩm, nó bắn ra sự kiện ECST chứa đầy đủ thuộc tính sản phẩm. Search Service nghe event này và đẩy thẳng vào Elasticsearch cluster cục bộ. Search Service không bao giờ phải gọi ngược lại Catalog Service khi người dùng thực hiện gõ từ khóa tìm kiếm.
+</details>

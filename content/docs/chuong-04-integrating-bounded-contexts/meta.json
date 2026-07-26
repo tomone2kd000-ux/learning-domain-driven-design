@@ -1,0 +1,11 @@
+{
+  "title": "Chương 4: Integrating Bounded Contexts",
+  "pages": [
+    "index",
+    "01-context-map-overview",
+    "02-partnership-and-shared-kernel",
+    "03-customer-supplier-patterns",
+    "04-separate-ways",
+    "05-tom-tat"
+  ]
+}

@@ -1,0 +1,99 @@
+---
+title: "9.1. Model-Translated Events (Biến Đổi Sự Kiện Theo Mô Hình)"
+description: "Phân biệt Domain Events nội bộ và Integration Events công khai, cùng kỹ thuật biến đổi sự kiện (Model-Translated Events) bảo vệ ranh giới Bounded Context."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt bài học" type="info">
+  Xuất bản trực tiếp các sự kiện miền nội bộ (`Domain Events`) ra ngoài hệ thống là một sai lầm phổ biến. Bài học này giải thích sự khác biệt cốt lõi giữa **Domain Events** và **Integration Events**, đồng thời giới thiệu kỹ thuật **Model-Translated Events** giúp duy trì ranh giới bảo mật tri thức cho `Bounded Context`.
+</Callout>
+
+## I. Phân Biệt Domain Events Và Integration Events
+Trong DDD, không phải tất cả sự kiện đều có mục đích như nhau. Chúng ta cần phân biệt rõ hai loại sự kiện:
+```
+┌────────────────────────────────────────────────────────────────────────┐
+│                        BOUNDED CONTEXT BOUNDARY                        │
+│                                                                        │
+│   ┌────────────────────┐                 ┌─────────────────────────┐   │
+│   │    Domain Event    ├────────────────►│    Integration Event    ├───┼──► (To Other Contexts)
+│   │ (Nội bộ / Detailed)│   (Translate)   │   (Công khai / Schema)  │   │
+│   └────────────────────┘                 └─────────────────────────┘   │
+└────────────────────────────────────────────────────────────────────────┘
+```
+### 1. Domain Event (Sự kiện Miền nội bộ)
+- **Mục đích**: Thông báo về một thay đổi trạng thái quan trọng diễn ra *bên trong* ranh giới của một `Bounded Context`.
+- **Đặc điểm**:
+  - Được thiết kế dựa trên `Ubiquitous Language` nội bộ của Aggregate.
+  - Chứa đầy đủ chi tiết dữ liệu phong phú để phục vụ cho các handler nội bộ hoặc `Event Sourcing`.
+  - Có thể thay đổi thường xuyên khi Domain Model nội bộ được refactor.
+### 2. Integration Event (Sự kiện Tích hợp công khai)
+- **Mục đích**: Chia sẻ thông tin về các sự kiện quan trọng với các `Bounded Context` khác trong hệ thống.
+- **Đặc điểm**:
+  - Đóng vai trò là một Hợp đồng giao tiếp công khai (`Published Language`).
+  - Đã lọc bỏ tất cả các chi tiết triển khai kỹ thuật hoặc dữ liệu nhạy cảm nội bộ.
+  - Tuân thủ quy tắc quản lý phiên bản (`Versioning / Schema Evolution`) nghiêm ngặt để đảm bảo tính tương thích ngược (Backward Compatibility).
+---
+## II. Rủi Ro Khi Dùng Trực Tiếp Domain Event Cho Tích Hợp
+Nếu bạn phát xuất trực tiếp `Domain Event` ra Message Bus cho các dịch vụ khác tiêu thụ, bạn sẽ gặp phải các vấn đề nghiêm trọng:
+1. **Rò rỉ tri thức nội bộ (Encapsulation Leakage)**: Các Bounded Context bên ngoài sẽ biết quá nhiều về cấu trúc dữ liệu và logic bên trong của bạn.
+2. **Khó khăn khi Refactor (Tight Coupling)**: Mỗi khi bạn muốn đổi tên thuộc tính hoặc tái cấu trúc Aggregate nội bộ, bạn sẽ làm gãy (`break`) tất cả các ứng dụng bên ngoài đang tiêu thụ sự kiện đó.
+3. **Vi phạm bảo mật**: `Domain Event` có thể chứa các thông tin cá nhân (PII - Personally Identifiable Information) hoặc thông tin tài chính không được phép chia sẻ rộng rãi.
+---
+## III. Kỹ Thuật Model-Translated Events
+Mẫu **Model-Translated Events** giải quyết triệt để các rủi ro trên bằng cách chèn một tầng chuyển đổi (`Translation Layer`) ở ranh giới của Bounded Context:
+### Các bước thực hiện:
+1. **Lắng nghe Domain Event**: Khi một Aggregate phát xuất `OrderPaidDomainEvent` (chứa các thuộc tính nội bộ như `InternalTaxCode`, `WarehouseRoutingId`).
+2. **Biến đổi Dữ liệu (Translation)**: Tầng chuyển đổi tiếp nhận `Domain Event`, lọc bỏ các thuộc tính nội bộ và ánh xạ sang một `OrderCompletedIntegrationEvent` chuẩn hóa.
+3. **Phát xuất Integration Event**: Gửi `Integration Event` lên Message Broker (Kafka/RabbitMQ) cho các bên bên ngoài.
+---
+## IV. Thiết Kế Integration Events Chuẩn Senior Dev
+Khi thiết kế `Integration Event`, bạn cần cân nhắc giữa 2 trường hợp:
+### 1. Event Notification (Sự kiện thông báo gọn nhẹ)
+- Chỉ chứa ID của thực thể và thông tin sự kiện tối thiểu.
+- Bên tiêu thụ khi nhận sự kiện phải gọi lại API (via HTTP/gRPC) để lấy chi tiết dữ liệu.
+- *Ví dụ*: `{ "eventId": "evt-123", "type": "OrderPlaced", "orderId": "ord-999", "timestamp": "2026-07-27T03:00:00Z" }`.
+### 2. Event-Carried State Transfer - ECST (Sự kiện mang theo trạng thái)
+- Chứa đầy đủ dữ liệu cần thiết để bên tiêu thụ có thể cập nhật Local Cache/Read Model mà không cần gọi ngược lại API gốc.
+- *Ví dụ*: Chứa thông tin chi tiết tên mặt hàng, số lượng và tổng tiền của đơn hàng.
+---
+<details>
+<summary><b>🔍 Minh họa Code: Transformer dịch chuyển Domain Event sang Integration Event (Bấm để xem)</b></summary>
+
+```typescript
+// 1. Domain Event (Nội bộ Bounded Context Đơn Hàng)
+export class OrderPaidDomainEvent {
+  constructor(
+    public readonly orderId: string,
+    public readonly customerId: string,
+    public readonly internalLedgerAccount: string, // Details nội bộ!
+    public readonly paidAmount: number,
+    public readonly paymentGatewayRef: string,
+    public readonly occurredOn: Date
+  ) {}
+}
+// 2. Integration Event (Công khai cho toàn hệ thống)
+export class OrderPaymentCompletedIntegrationEvent {
+  constructor(
+    public readonly eventId: string,
+    public readonly orderId: string,
+    public readonly customerId: string,
+    public readonly amount: number,
+    public readonly occurredOn: string
+  ) {}
+}
+// 3. Event Translator (Anti-Corruption Layer cho Events)
+export class OrderEventTranslator {
+  public static toIntegrationEvent(
+    domainEvent: OrderPaidDomainEvent
+  ): OrderPaymentCompletedIntegrationEvent {
+    return new OrderPaymentCompletedIntegrationEvent(
+      crypto.randomUUID(),
+      domainEvent.orderId,
+      domainEvent.customerId,
+      domainEvent.paidAmount,
+      domainEvent.occurredOn.toISOString()
+    );
+  }
+}
+```
+</details>

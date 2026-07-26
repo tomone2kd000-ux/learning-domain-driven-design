@@ -1,0 +1,10 @@
+{
+  "title": "Chương 11: Evolving Design Decisions",
+  "pages": [
+    "index",
+    "01-changes-in-domain-complexity",
+    "02-context-migration-strategies",
+    "03-legacy-refactoring-patterns",
+    "04-tom-tat"
+  ]
+}

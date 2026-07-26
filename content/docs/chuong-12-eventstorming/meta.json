@@ -1,0 +1,10 @@
+{
+  "title": "Chương 12: EventStorming",
+  "pages": [
+    "index",
+    "01-what-is-eventstorming",
+    "02-eventstorming-steps",
+    "03-from-eventstorming-to-ddd-models",
+    "04-tom-tat"
+  ]
+}

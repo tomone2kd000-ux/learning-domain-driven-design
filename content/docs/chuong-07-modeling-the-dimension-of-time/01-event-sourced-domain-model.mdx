@@ -1,0 +1,105 @@
+---
+title: "Event-Sourced Domain Model Pattern"
+description: "Phân tích mẫu thiết kế Event-Sourced Domain Model: Nguyên lý Replay sự kiện, phân tách State với Logic và kịch bản xử lý thao tác."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt bài học" type="info">
+  Trong **Event-Sourced Domain Model**, Aggregate không lưu trữ trạng thái biến đổi trực tiếp vào cơ sở dữ liệu. Thay vào đó, toàn bộ các biến đổi trong vòng đời Aggregate được ghi nhận dưới dạng một chuỗi các **Domain Event** bất biến (Append-Only), đóng vai trò là Nguồn Sự Thật (**Source of Truth**) duy nhất.
+</Callout>
+
+## I. Nguyên Lý Tái Dựng Trạng Thái (Reconstituting State)
+Nếu không lưu trạng thái hiện tại vào cơ sở dữ liệu, làm thế nào ứng dụng biết được trạng thái hiện tại của một Aggregate để kiểm tra các quy tắc **Invariants**?
+Câu trả lời chính là: **Phát lại sự kiện (Replaying Events)**.
+```text
+State(t) = InitialState + Event_1 + Event_2 + ... + Event_n
+```
+Bằng cách xuất phát từ trạng thái rỗng ban đầu và áp dụng lần lượt từng sự kiện lịch sử từ `t1` đến `tn`, Aggregate sẽ khôi phục chính xác 100% trạng thái tại thời điểm `t`.
+---
+## II. Kịch Bản 4 Bước Thực Thi Một Thao Tác (Operation Execution Script)
+Mọi thao tác nghiệp vụ gửi tới một **Event-Sourced Aggregate** đều bắt buộc trải qua 4 bước chuẩn hóa:
+```mermaid
+sequenceDiagram
+    participant API as Application API
+    participant Store as Event Store
+    participant Aggregate as Ticket Aggregate
+    participant State as Ticket State
+    API->>Store: 1. Fetch(instanceId)
+    Store-->>API: Return event stream [E1, E2, E3]
+    API->>Aggregate: 2. Reconstitute state via Apply(E1..E3)
+    Aggregate->>State: Apply events to rebuild state
+    API->>Aggregate: 3. Execute(Command)
+    Aggregate->>Aggregate: Check Invariants & raise new Event E4
+    API->>Store: 4. Append(E4, expectedVersion)
+```
+1. **Nạp sự kiện:** Đọc chuỗi tất cả các Domain Event thuộc về Aggregate ID từ `Event Store`.
+2. **Tái dựng trạng thái:** Khởi tạo đối tượng trạng thái rỗng và gọi lần lượt các hàm `Apply(event)` để đưa trạng thái Aggregate về thời điểm hiện tại.
+3. **Thực thi lệnh (Execute Command):** Gọi phương thức nghiệp vụ, kiểm tra các **Invariants**. Nếu hợp lệ, sinh ra một hoặc nhiều Domain Event mới (chưa lưu).
+4. **Ghi sự kiện mới:** Lưu các Domain Event mới vào `Event Store` theo cơ chế Append-Only kèm theo kiểm tra phiên bản (Optimistic Concurrency Control).
+---
+## III. Cấu Trúc Mã Nguồn Chuẩn Senior Dev
+Một thiết kế Event-Sourced Aggregate sạch sẽ thường tách biệt thành 2 phần:
+- **Aggregate Object (`Ticket`):** Chứa các phương thức xử lý lệnh (`Execute`) và kiểm tra quy tắc Invariant.
+- **State Object (`TicketState`):** Chứa dữ liệu trạng thái và các hàm `Apply(event)` thuần túy (pure functions - chỉ gán dữ liệu, không sinh side-effect, không throw exception).
+<details>
+<summary><b>💻 Ví dụ code: Triển khai Event-Sourced Ticket Aggregate trong C#</b></summary>
+
+```csharp
+// 1. Lớp chứa trạng thái Aggregate (State Object)
+public class TicketState
+{
+    public TicketId Id { get; private set; }
+    public TicketStatus Status { get; private set; }
+    public bool IsEscalated { get; private set; }
+    public int Version { get; private set; }
+    public void Apply(TicketInitializedEvent @event)
+    {
+        Id = @event.TicketId;
+        Status = TicketStatus.Open;
+        IsEscalated = false;
+        Version++;
+    }
+    public void Apply(TicketEscalatedEvent @event)
+    {
+        Status = TicketStatus.Escalated;
+        IsEscalated = true;
+        Version++;
+    }
+}
+// 2. Aggregate Root điều phối lệnh nghiệp vụ
+public class Ticket
+{
+    private readonly TicketState _state = new TicketState();
+    private readonly List<IDomainEvent> _changes = new List<IDomainEvent>();
+    public Ticket(IEnumerable<IDomainEvent> history)
+    {
+        foreach (var @event in history)
+        {
+            _state.Apply((dynamic)@event);
+        }
+    }
+    public IEnumerable<IDomainEvent> GetUncommittedChanges() => _changes;
+    // Phương thức thực thi lệnh nghiệp vụ
+    public void Escalate(UserId requestedBy, Reason reason)
+    {
+        // Kiểm tra Invariants dựa trên trạng thái hiện tại
+        if (_state.Status == TicketStatus.Closed)
+            throw new InvalidOperationException("Không thể Escalate ticket đã đóng!");
+        if (_state.IsEscalated)
+            throw new InvalidOperationException("Ticket đã ở trạng thái Escalated!");
+        // Sinh sự kiện mới
+        AppendEvent(new TicketEscalatedEvent(_state.Id, requestedBy, reason, DateTime.UtcNow));
+    }
+    private void AppendEvent(IDomainEvent @event)
+    {
+        _state.Apply((dynamic)@event);
+        _changes.Add(@event);
+    }
+}
+```
+</details>
+
+---
+## IV. Điểm Khác Biệt Giữa Domain Event Trong Ch 6 & Event Sourcing Trong Ch 7
+- Trong **Chương 6 (Domain Model):** Domain Event chỉ là một kênh thông báo phụ (side-effect notification) được phát ra sau khi trạng thái trong DB đã được lưu. Nguồn sự thật vẫn là các bảng trạng thái trong cơ sở dữ liệu.
+- Trong **Chương 7 (Event Sourcing):** Domain Event chính là **Nguồn Sự Thật duy nhất (Source of Truth)**. Trạng thái trong DB không tồn tại dưới dạng bản ghi tĩnh nữa mà hoàn toàn được tính toán từ các Domain Event.

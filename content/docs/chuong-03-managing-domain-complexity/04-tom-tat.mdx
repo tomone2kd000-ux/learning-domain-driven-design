@@ -1,0 +1,54 @@
+---
+title: "04. Tóm tắt & Bài tập Chương 3"
+description: "Tổng kết toàn bộ kiến thức về Bounded Context Pattern và các bài tập tình huống thực tế."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt chương" type="info">
+  Chương 3 trang bị giải pháp **Bounded Context Pattern** để giải quyết sự phức tạp của Business Domain. Bounded Context phân chia hệ thống thành các vùng ranh giới mô hình rõ ràng, bảo vệ tính nhất quán của Ubiquitous Language và kiến trúc phần mềm.
+</Callout>
+
+## I. Tóm Tắt Các Điểm Cốt Lõi
+1. **Phân giải mâu thuẫn mô hình**: Không tồn tại một mô hình dữ liệu vạn năng cho toàn doanh nghiệp. Bounded Context phân chia hệ thống thành các ngữ cảnh độc lập để giải quyết từng bài toán cụ thể.
+2. **Ngôn ngữ chung mang tính địa phương**: Ubiquitous Language chỉ nhất quán tuyệt đối TRONG RANH GIỚI Bounded Context của nó.
+3. **Phân biệt Subdomain và Bounded Context**:
+   - Subdomain thuộc về không gian bài toán (Problem Space), được **khám phá (Discovered)** từ hoạt động kinh doanh.
+   - Bounded Context thuộc về không gian giải pháp (Solution Space), được **thiết kế (Designed)** bởi kỹ sư phần mềm.
+4. **Ranh giới vật lý & Tổ chức**: Mỗi Bounded Context sở hữu codebase, Database schema riêng biệt và bắt buộc chỉ do MỘT team chịu trách nhiệm làm chủ (Ownership).
+---
+## II. Bài Tập Củng Cố (Exercises)
+<details>
+<summary><b>❓ Câu 1: Ranh giới của Bounded Context bảo vệ điều gì?</b></summary>
+
+**Câu hỏi**: Ranh giới của một Bounded Context được thiết kế để bảo vệ điều gì?
+- A. Bảo vệ tính nhất quán của Ubiquitous Language và Domain Model bên trong nó.
+- B. Bảo vệ Server khỏi các cuộc tấn công DDoS.
+- C. Đảm bảo tốc độ truy vấn cơ sở dữ liệu luôn dưới 1ms.
+- D. Đảm bảo tất cả lập trình viên đều sử dụng chung một ngôn ngữ lập trình.
+**Đáp án đúng**: **A**. Bounded Context đặt ra ranh giới để đảm bảo mọi thuật ngữ và quy tắc trong Ubiquitous Language giữ nguyên một ý nghĩa nhất quán tuyệt đối.
+</details>
+
+<details>
+<summary><b>❓ Câu 2: Quyền sở hữu Bounded Context giữa các Team</b></summary>
+
+**Câu hỏi**: Theo nguyên tắc DDD, mối quan hệ sở hữu nào giữa Team và Bounded Context là SAI?
+- A. Team A sở hữu Bounded Context 1.
+- B. Team A sở hữu cả Bounded Context 1 và Bounded Context 2.
+- C. Cả Team A và Team B cùng sở hữu và trực tiếp sửa mã nguồn của Bounded Context 1.
+- D. Team B sở hữu Bounded Context 3 và cung cấp API cho Team A gọi.
+**Đáp án đúng**: **C**. Việc để 2 team cùng chia sẻ quyền sở hữu và trực tiếp sửa code chung trên 1 Bounded Context sẽ phá vỡ ranh giới mô hình và gây ra các xung đột nghiêm trọng.
+</details>
+
+<details>
+<summary><b>❓ Câu 3: Phân tích tình huống Case Study WolfDesk</b></summary>
+
+**Tình huống**: Xét hệ thống Helpdesk **WolfDesk** trong Phần Mở đầu.
+Hai phòng ban của WolfDesk có góc nhìn về thực thể `Ticket` như sau:
+1. **Support Operations Context**: `Ticket` đại diện cho công việc cần xử lý của Support Agent (bao gồm tiêu đề lỗi, mức độ ưu tiên, lịch sử phản hồi, ca trực agent).
+2. **Billing & SLA Context**: `Ticket` đại diện cho nghĩa vụ tài chính theo hợp đồng SaaS (bao gồm thời gian phản hồi đầu tiên - SLA timer, chi phí phạt khi quá hạn SLA, hóa đơn khách hàng).
+**Yêu cầu**: Hãy thiết kế ranh giới Bounded Context cho tình huống này.
+**Giải pháp đề xuất**:
+- Tách làm 2 Bounded Context độc lập: **Support Operations Bounded Context** và **Billing & SLA Bounded Context**.
+- Mỗi Bounded Context xây dựng một mô hình `Ticket` riêng biệt phù hợp với mục đích xử lý của mình.
+- Tích hợp thông tin giữa 2 context qua Domain Events (ví dụ: Event `TicketCreated`, `TicketResolved`).
+</details>

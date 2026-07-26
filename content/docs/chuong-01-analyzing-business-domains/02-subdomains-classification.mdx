@@ -1,0 +1,73 @@
+---
+title: "02. Phân loại Subdomain (Subdomains Classification)"
+description: "Phân tích 3 loại Subdomain trong DDD: Core, Supporting và Generic Subdomain cùng chiến lược phân bổ nguồn lực kỹ thuật."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Điểm cốt lõi" type="info">
+  Một **Business Domain** được chia thành nhiều **Subdomain** (Phân miền nghiệp vụ / Nghiệp vụ con). DDD phân loại Subdomain thành 3 nhóm chính: **Core Subdomain**, **Supporting Subdomain**, và **Generic Subdomain**. Việc nhận diện đúng loại Subdomain quyết định trực tiếp đến kiến trúc phần mềm, ngân sách đầu tư và chiến lược phân bổ nhân sự của dự án.
+</Callout>
+
+## I. Subdomain (Phân miền Nghiệp vụ) là gì?
+Một **Subdomain** (Phân miền nghiệp vụ / Nghiệp vụ con) là một khu vực năng lực nghiệp vụ cụ thể nằm trong Business Domain của doanh nghiệp. Nói cách khác, Subdomain là một tập hợp các quy trình và *use case* liên quan chặt chẽ với nhau để giải quyết một bài toán con cụ thể giúp doanh nghiệp vận hành.
+Ví dụ trong một hệ thống thương mại điện tử:
+- Quản lý kho hàng (Warehouse Management)
+- Gợi ý sản phẩm thông minh (Product Recommendation)
+- Xử lý thanh toán (Payment Processing)
+- Xác thực người dùng (User Authentication)
+Điều quan trọng cần ghi nhớ: **Không phải tất cả các Subdomain đều có tầm quan trọng và mức độ ưu tiên như nhau!**
+---
+## II. 3 Loại Subdomain trong Domain-Driven Design
+```
+                     +-----------------------------------+
+                     |      BẢN ĐỒ PHÂN LOẠI SUBDOMAIN   |
+                     +-----------------------------------+
+                                       |
+         +-----------------------------+-----------------------------+
+         |                             |                             |
+         v                             v                             v
++------------------+         +-------------------+         +-------------------+
+|  Core Subdomain  |         |SupportingSubdomain|         | Generic Subdomain |
+| - Lợi thế cạnh   |         | - Hỗ trợ vận hành |         | - Bài toán chung  |
+|   tranh cốt lõi  |         | - Không khác biệt |         | - Mua SaaS / Off- |
+| - Phức tạp cao   |         | - Phức tạp thấp   |         |   the-shelf       |
+| - In-house Dev   |         | - Outsource / Dev |         | - Tích hợp API    |
++------------------+         +-------------------+         +-------------------+
+```
+### 1. Core Subdomain (Phân miền Cốt lõi)
+- **Đặc điểm**: Đây là yếu tố quyết định giúp doanh nghiệp tạo nên sự khác biệt vượt trội và đánh bại đối thủ cạnh tranh trên thị trường (Competitive Advantage).
+- **Mức độ phức tạp**: Rất cao. Quy trình nghiệp vụ thường độc quyền, thay đổi liên tục và chứa đựng nhiều thuật toán hay logic kinh doanh phức tạp.
+- **Chiến lược kỹ thuật**: 
+  - **Bắt buộc tự phát triển (In-house Development)** bởi đội ngũ kỹ sư giỏi nhất của công ty.
+  - Áp dụng các kiến trúc và thiết kế kỹ thuật bài bản (như Domain Model, Event Sourcing).
+  - Tuyệt đối không mua giải pháp có sẵn hay outsource phần này ra bên ngoài.
+### 2. Supporting Subdomain (Phân miền Hỗ trợ)
+- **Đặc điểm**: Bắt buộc phải có để hoạt động kinh doanh vận hành trơn tru, nhưng **không tạo ra lợi thế cạnh tranh**. 
+- **Mức độ phức tạp**: Thấp đến trung bình. Logic nghiệp vụ đơn giản, rõ ràng và ít biến động.
+- **Chiến lược kỹ thuật**:
+  - Tự phát triển bằng các pattern đơn giản (Transaction Script, Active Record).
+  - Có thể giao cho các lập trình viên Junior/Mid-level hoặc Outsource cho đối tác bên ngoài để tiết kiệm chi phí.
+### 3. Generic Subdomain (Phân miền Dùng chung)
+- **Đặc điểm**: Bài toán chung mà hầu như doanh nghiệp nào cũng gặp phải (ví dụ: gửi Email/SMS, xác thực SSO, xử lý thanh toán thẻ, kế toán tài chính).
+- **Mức độ phức tạp**: Rất cao nếu tự viết từ đầu, nhưng bài toán này đã được ngành công nghệ giải quyết hoàn chỉnh.
+- **Chiến lược kỹ thuật**:
+  - **Mua giải pháp thương mại sẵn (Off-the-shelf software)** hoặc sử dụng dịch vụ SaaS (như Auth0, Stripe, Twilio, SendGrid).
+  - Đội ngũ kỹ thuật chỉ viết mã kết nối (glue code / integration) để tích hợp dịch vụ bên ngoài vào hệ thống.
+---
+## III. Bảng So Sánh và Ma Trận Quyết Định Kiến Trúc
+| Tiêu chí | Core Subdomain | Supporting Subdomain | Generic Subdomain |
+| :--- | :--- | :--- | :--- |
+| **Lợi thế cạnh tranh** | Có (Rất cao) | Không | Không |
+| **Độ phức tạp nghiệp vụ** | Phức tạp, khác biệt | Đơn giản, tiêu chuẩn | Phức tạp nhưng đã chuẩn hóa |
+| **Tần suất thay đổi** | Thường xuyên | Ít khi thay đổi | Hầu như không thay đổi |
+| **Giải pháp triển khai** | Tự code In-house | Tự code đơn giản / Outsource | Mua phần mềm / Dùng SaaS |
+<details>
+<summary><b>🔍 Phân tích chuyên sâu: Sự dịch chuyển loại Subdomain theo thời gian</b></summary>
+
+Một Subdomain không mang bản chất cố định vĩnh viễn. Theo thời gian, vị thế chiến lược của nó có thể thay đổi:
+1. **Core ➔ Generic**: 
+   - Vào thập niên 90, Amazon phát triển thuật toán tìm kiếm và giỏ hàng online thành Core Subdomain. Ngày nay, giỏ hàng thương mại điện tử đã trở thành Generic Subdomain (bạn có thể dựng một trang bán hàng với Shopify trong vài phút).
+2. **Generic ➔ Core**:
+   - Một công ty bán lẻ xây dựng hạ tầng điện toán đám mây để phục vụ vận hành nội bộ (Generic Subdomain), sau đó tối ưu hóa xuất sắc đến mức đóng gói bán ra ngoài thành dịch vụ cloud thương mại (chính là câu chuyện Amazon thành lập AWS).
+Một Senior Architect phải liên tục đánh giá lại bức tranh Subdomain để tránh tình trạng đổ hàng triệu USD vào một module vốn đã trở thành Generic Subdomain trên thị trường.
+</details>

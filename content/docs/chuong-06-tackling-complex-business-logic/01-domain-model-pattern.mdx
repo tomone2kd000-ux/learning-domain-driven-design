@@ -1,0 +1,89 @@
+---
+title: "Mẫu Thiết Kế Domain Model"
+description: "Phân tích bản chất của Domain Model Pattern: Giải quyết các quy tắc nghiệp vụ phức tạp và đưa Ubiquitous Language vào mã nguồn."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt bài học" type="info">
+  **Domain Model** là mẫu thiết kế dành cho các bài toán nghiệp vụ phức tạp. Thay vì xem ứng dụng là tập hợp các thao tác CRUD hay kịch bản thủ tục, Domain Model tập trung xây dựng một mô hình đối tượng phong phú (Rich Domain Model), đóng gói các **Invariants** (ràng buộc toàn vẹn) và phản ánh chính xác **Ubiquitous Language** (Ngôn ngữ chung) của doanh nghiệp.
+</Callout>
+
+## I. Bản Chất Của Domain Model Pattern
+Khi ứng dụng mở rộng, các quy tắc nghiệp vụ không còn là việc đọc/ghi bảng dữ liệu đơn thuần mà chứa đựng vô số nhánh điều kiện và ràng buộc chặt chẽ.
+Trong **Domain Model Pattern**:
+- Chúng ta không thiết kế mô hình hướng theo cơ sở dữ liệu (Database-Driven Design).
+- Chúng ta thiết kế **mô hình hướng theo hành vi nghiệp vụ** (Behavior-Driven Design).
+- Mọi biến đổi trạng thái đều phải thông qua các phương thức nghiệp vụ được kiểm soát nghiêm ngặt, đảm bảo các quy tắc **Invariant** luôn đúng tại mọi thời điểm.
+```mermaid
+graph TD
+    Client[Client / Application Service] -->|Invoke Business Method| DM[Rich Domain Model Object]
+    subgraph Boundary [Consistency & Invariants Boundary]
+        DM -->|Validate Invariants| Rules[Business Rules]
+        DM -->|Mutate Private State| State[Private State]
+    end
+    DM -.->|Persist via Repository| Repo[(Repository / DB)]
+```
+---
+## II. So Sánh Domain Model vs Active Record (CRUD)
+| Tiêu chí | Active Record / CRUD | Domain Model |
+| :--- | :--- | :--- |
+| **Trọng tâm thiết kế** | Cấu trúc bảng dữ liệu (Data-driven). | Quy tắc và hành vi nghiệp vụ (Behavior-driven). |
+| **Tính đóng gói (Encapsulation)** | Thấp (Thường dùng public setters mở rộng). | Rất cao (State là private, chỉ thay đổi qua domain methods). |
+| **Bảo vệ Invariants** | Đặt rải rác ở Transaction Script bên ngoài. | Đóng gói tập trung tuyệt đối bên trong Domain Object. |
+| **Phụ thuộc cơ sở dữ liệu** | Gắn chặt với ORM / DB Schema. | Độc lập hoàn toàn với cơ chế lưu trữ (Persistence Ignorant). |
+---
+## III. Ngôn Ngữ Chung (Ubiquitous Language) Trong Mã Nguồn
+Một đặc trưng quan trọng của **Domain Model** là tên gọi của từng phương thức và đối tượng trong code phải thể hiện chính xác **Ubiquitous Language** (Ngôn ngữ chung) mà chuyên gia nghiệp vụ (Domain Expert) sử dụng.
+<details>
+<summary><b>❌ Code kém (Trình bày theo tư duy Data/CRUD kỹ thuật)</b></summary>
+
+```csharp
+// Thuật ngữ kỹ thuật, không thể hiện rõ ý định nghiệp vụ
+public class Ticket
+{
+    public int StatusId { get; set; }
+    public bool IsEscalated { get; set; }
+    public DateTime? EscalatedAt { get; set; }
+    public void UpdateStatus(int newStatus, bool escalationFlag)
+    {
+        this.StatusId = newStatus;
+        this.IsEscalated = escalationFlag;
+        if (escalationFlag)
+            this.EscalatedAt = DateTime.UtcNow;
+    }
+}
+```
+</details>
+
+<details>
+<summary><b>✅ Code chuẩn Senior Dev (Đưa Ubiquitous Language vào Domain Model)</b></summary>
+
+```csharp
+// Phương thức mang đậm ngôn ngữ nghiệp vụ và bảo vệ triệt để Invariant
+public class Ticket
+{
+    private TicketStatus _status;
+    private EscalationState _escalationState;
+    public void Escalate(Reason reason)
+    {
+        if (_status == TicketStatus.Closed)
+            throw new InvalidOperationException("Không thể Escalate một Ticket đã đóng!");
+        if (_escalationState.IsEscalated)
+            throw new InvalidOperationException("Ticket này đã ở trạng thái Escalate trước đó!");
+        _escalationState = EscalationState.CreateEscalated(reason, DateTime.UtcNow);
+        _status = TicketStatus.Escalated;
+        // Phát Domain Event nếu cần thông báo cho Quản lý
+        AddDomainEvent(new TicketEscalatedEvent(this.Id, reason));
+    }
+}
+```
+</details>
+
+---
+## IV. Các Khối Dựng (Building Blocks) Cấu Thành Domain Model
+Để xây dựng một **Domain Model** vững chắc, Eric Evans đã giới thiệu các khối dựng căn bản (Tactical DDD):
+1. **Value Object:** Đối tượng bất biến đại diện cho một khái niệm không cần định danh (phân biệt bằng tập giá trị thuộc tính).
+2. **Entity:** Đối tượng đại diện cho một thực thể có định danh duy nhất (ID) và có vòng đời biến đổi trạng thái.
+3. **Aggregate:** Một cụm các Entity và Value Object nằm trong một ranh giới nhất quán giao dịch duy nhất.
+4. **Domain Event:** Sự kiện nghiệp vụ mô tả một điều quan trọng đã xảy ra trong quá khứ của domain.
+5. **Domain Service:** Dịch vụ không trạng thái xử lý logic vượt quá phạm vi của một Aggregate đơn lẻ.

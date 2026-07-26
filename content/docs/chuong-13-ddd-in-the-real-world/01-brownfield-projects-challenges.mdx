@@ -1,0 +1,55 @@
+---
+title: "01. Thách thức trong dự án Brownfield"
+description: "Phân tích chiến lược và đánh giá hiện trạng kiến trúc của dự án Brownfield trước khi triển khai tái cấu trúc theo Domain-Driven Design."
+---
+
+<Callout title="Thực tế dự án" type="info">
+Hầu hết thời gian trong sự nghiệp lập trình, chúng ta không được làm việc trong điều kiện "phòng thí nghiệm" của dự án Greenfield. Chúng ta phải bảo trì và nâng cấp các dự án **Brownfield** — những hệ thống đang vận hành trực tiếp nhưng đã tích tụ nhiều năm nợ kỹ thuật và thoái hóa thiết kế (Design Entropy).
+</Callout>
+
+## I. Phân tích chiến lược nghiệp vụ (Business Domain Analysis)
+Bước đầu tiên để giải cứu một hệ thống Brownfield không phải là nhảy vào sửa code ngay lập tức, mà là lùi lại một bước để **hiểu bức tranh chiến lược nghiệp vụ** của doanh nghiệp.
+### 1. Hiểu Miền nghiệp vụ (Understand the Business Domain)
+Cần trả lời 4 câu hỏi cốt lõi:
+- **Bài toán nghiệp vụ của tổ chức là gì?**
+- **Khách hàng của công ty là ai?**
+- **Giá trị hoặc dịch vụ cốt lõi mà công ty cung cấp cho khách hàng là gì?**
+- **Công ty đang cạnh tranh với những đối thủ hoặc sản phẩm nào trên thị trường?**
+### 2. Phân loại các Subdomains
+Sau khi nắm được bức tranh tổng thể, hãy "zoom in" vào các thành phần cấu thành:
+- **Core Subdomain (Miền cốt lõi / Phân miền cốt lõi)**: Tìm kiếm "công thức bí mật" (secret sauce) tạo nên lợi thế cạnh tranh của doanh nghiệp. Lợi thế này có thể là thuật toán độc quyền, IP công nghệ, hoặc đôi khi là lợi thế phi kỹ thuật (đội ngũ bán hàng xuất sắc, quy trình chăm sóc khách hàng đặc thù).
+- **Generic Subdomain (Miền chung / Phân miền chung)**: Các chức năng chuẩn hóa mà hầu như công ty nào cũng cần (như kế toán, xác thực người dùng, cổng thanh toán).
+- **Supporting Subdomain (Miền hỗ trợ / Phân miền hỗ trợ)**: Các tính năng phụ trợ không tạo ra lợi thế cạnh tranh nhưng bắt buộc phải có để vận hành.
+---
+## II. Đánh giá hiện trạng thiết kế (Explore the Current Design)
+Sau khi hiểu sâu sắc về nghiệp vụ, bước tiếp theo là đánh giá khoảng cách giữa **Mô hình Nghiệp vụ** và **Mô hình Phần mềm hiện tại**.
+```mermaid
+graph TD
+    A[Hiện trạng Hệ thống Brownfield] --> B[Đánh giá Strategic Design]
+    A --> C[Đánh giá Tactical Design]
+    B --> B1[Kiểm tra Org Chart & Team Boundaries]
+    B --> B2[Nhận diện Red Flags kiến trúc]
+    C --> C1[Đo lường độ phức tạp Business Logic]
+    C --> C2[So sánh với Mẫu thiết kế hiện tại]
+```
+### 1. Đánh giá Thiết kế Chiến lược (Strategic Design Evaluation)
+Sử dụng sơ đồ tổ chức (Org Chart) của công ty như một phép thử sơ bộ (Heuristic). Hãy soi rọi các dấu hiệu cảnh báo (Red Flags) nghiêm trọng:
+
+<Callout type="warning">
+**5 Dấu hiệu cảnh báo (Red Flags) về thoái hóa kiến trúc**:
+1. **Nhiều team cùng chỉnh sửa một Component lớn**: Dẫn đến xung đột code liên tục và kéo dài thời gian release.
+2. **Triển khai trùng lặp Core Subdomain**: Nhiều phòng ban tự viết lại các logic cốt lõi giống nhau do thiếu sự chia sẻ context.
+3. **Outsource phát triển Core Subdomain**: Giao việc phát triển "vũ khí cạnh tranh cốt lõi" cho một đơn vị gia công bên ngoài.
+4. **Tích hợp liên tục thất bại (Integration Friction)**: Các service liên tục gãy vỡ khi giao tiếp với nhau do thiếu hợp đồng API rõ ràng.
+5. **Rò rỉ mô hình Legacy / Third-party (Model Leakage)**: Các khái niệm xập xệ của hệ thống cũ hoặc SDK bên thứ ba lan truyền tràn ngập vào trong mã nguồn nghiệp vụ chính.
+</Callout>
+
+### 2. Đánh giá Thiết kế Chiến thuật (Tactical Design Evaluation)
+Hãy kiểm tra xem mẫu thiết kế đang dùng trong mã nguồn có tương thích với độ phức tạp của miền nghiệp vụ hay không:
+- **Thiếu sót thiết kế (Under-engineering)**: Logic nghiệp vụ của **Core Subdomain** rất phức tạp nhưng lại được viết bằng **Transaction Script** hoặc **Active Record** ngập tràn trong Controller/Service, dẫn đến mã nguồn bị thoái hóa thành đống bùn lầy code (Big Ball of Mud / Spaghetti Code) và không thể viết Unit Test.
+- **Dư thừa thiết kế (Over-engineering)**: Một **Supporting Subdomain** đơn giản (dạng CRUD) lại được cài đặt bằng **Event Sourcing** hoặc **CQRS** quá đà, gây lãng phí nguồn lực bảo trì.
+---
+## III. Tóm tắt bài học
+- Đừng bắt đầu hiện đại hóa hệ thống Brownfield bằng việc đập đi viết lại code ngay.
+- Hãy tiến hành **Phân tích chiến lược**: Xác định Core Subdomain và phân loại các Subdomains.
+- Nhận diện các **Red Flags** trong kiến trúc chiến lược và đánh giá sự lệch pha giữa độ phức tạp nghiệp vụ với mẫu thiết kế chiến thuật hiện tại.

@@ -1,0 +1,73 @@
+---
+title: "04. Tóm tắt & Bài tập Chương 12"
+description: "Tổng kết toàn bộ kiến thức cốt lõi về EventStorming và hệ thống bài tập củng cố góc nhìn của Senior Architect."
+---
+
+<Callout title="Điểm cốt lõi của Chương 12" type="info">
+EventStorming không chỉ là một kỹ thuật dán giấy lên tường — đó là phương pháp **truyền tải và đồng bộ hóa tri thức** nhanh nhất giữa chuyên gia nghiệp vụ và kỹ sư phần mềm. Nó phá vỡ sự cô lập thông tin, xây dựng Ubiquitous Language và tạo tiền đề vững chắc cho việc thiết kế mô hình DDD.
+</Callout>
+
+## I. Tóm tắt các điểm trọng tâm
+1. **Khái niệm & Quy mô**: EventStorming là một workshop low-tech tương tác nhóm (tốt nhất từ 6-10 người) với sự tham gia của cross-functional team (Domain Experts, Devs, QA, Product).
+2. **Quy tắc không gian**: Tường phủ giấy cuộn rộng, sticky notes phân màu rõ ràng, bút dạ nét to, và phòng họp không dùng ghế ngồi để duy trì sự chủ động.
+3. **Tiến trình 10 bước**:
+   - Khai phá tự do các **Domain Events** (quá khứ, thẻ cam).
+   - Xếp dòng thời gian **Timelines** (Happy path & Error paths).
+   - Đánh dấu **Pain Points** (thẻ đỏ) và **Pivotal Events**.
+   - Bổ sung **Commands** (thẻ xanh), **Actors** (thẻ vàng nhỏ), **Policies** (thẻ tím), **Read Models** (thẻ xanh lá) và **External Systems** (thẻ hồng).
+   - Phân cụm thành **Aggregates** (thẻ vàng lớn) và khoanh vùng **Bounded Contexts**.
+4. **Ứng dụng mô hình**: Kết quả workshop chuyển đổi trực tiếp thành **CQRS**, **Event-Sourced Domain Model**, **Sagas** và **Strategic Context Maps**.
+---
+## II. Bài tập & Củng cố kiến thức
+<details>
+<summary><b>Câu 1 (Trắc nghiệm): Những ai nên được mời tham gia vào một buổi EventStorming?</b></summary>
+
+**Các phương án:**
+- A. Chỉ bao gồm Software Engineers và Software Architects.
+- B. Chỉ bao gồm Domain Experts và Product Owners.
+- C. Software Engineers, QA Engineers, UI/UX Designers.
+- D. Tất cả các bên liên quan (stakeholders) có tri thức về domain nghiệp vụ mà nhóm muốn khám phá.
+**Đáp án đúng:** **D**
+**Giải thích chi tiết:**
+Mục tiêu cốt lõi của EventStorming là khai phá tri thức và phá vỡ rào cản thông tin giữa các phòng ban. Việc mời đầy đủ đại diện từ kỹ thuật (Dev, QA, Architect) đến nghiệp vụ (Domain Expert, Product, Support) giúp xây dựng Ubiquitous Language chính xác và không bỏ sót các khía cạnh vận hành thực tế.
+</details>
+
+<details>
+<summary><b>Câu 2 (Trắc nghiệm): Thời điểm nào là cơ hội tốt nhất để tổ chức một buổi workshop EventStorming?</b></summary>
+
+**Các phương án:**
+- A. Xây dựng Ubiquitous Language chung cho toàn đội ngũ.
+- B. Khám phá một miền nghiệp vụ mới hoặc requirement mới chưa rõ ràng.
+- C. Khôi phục tri thức domain đã bị thất lạc trong một dự án Brownfield/Legacy.
+- D. Onboard các thành viên mới vào team.
+- E. Khám phá các cơ hội cải tiến quy trình nghiệp vụ hiện tại.
+- F. Tất cả các phương án trên đều đúng.
+**Đáp án đúng:** **F**
+**Giải thích chi tiết:**
+EventStorming cực kỳ đa năng. Dù bạn đang làm dự án Greenfield (mới từ đầu) hay Brownfield (hệ thống cũ), workshop này đều phát huy tối đa hiệu quả trong việc đồng bộ tri thức, định hình ranh giới context và cải tiến quy trình.
+</details>
+
+<details>
+<summary><b>Câu 3 (Trắc nghiệm): Kết quả kỳ vọng (Outcomes) thu được từ một buổi EventStorming là gì?</b></summary>
+
+**Các phương án:**
+- A. Sự thấu hiểu chung sâu sắc hơn về domain nghiệp vụ giữa các thành viên.
+- B. Nền tảng vững chắc cho một Ubiquitous Language.
+- C. Khai quật được các điểm mù (white spots) và điểm đau (pain points) trong quy trình.
+- D. Một bản thiết kế mô hình dựa trên sự kiện (event-based model) sẵn sàng triển khai thành Domain Model / Event Sourcing.
+- E. Tất cả các kết quả trên (tùy thuộc vào mục đích của buổi workshop).
+**Đáp án đúng:** **E**
+**Giải thích chi tiết:**
+Ngoài sản phẩm vật lý là sơ đồ kiến trúc trên tường (Events, Commands, Aggregates, Contexts), giá trị vô hình quan trọng nhất chính là sự thấu hiểu đồng bộ (shared understanding) và từ vựng chung (Ubiquitous Language) được tạo dựng giữa Dev và Chuyên gia nghiệp vụ.
+</details>
+
+<details>
+<summary><b>Câu 4 (Tự luận kiến trúc): Tại sao Alberto Brandolini lại phản đối việc dùng ghế ngồi trong phòng EventStorming?</b></summary>
+
+**Trả lời gợi ý:**
+Trong EventStorming, ghế ngồi tạo ra tâm lý thụ động và rào cản di chuyển. Khi ngồi trên ghế, con người có xu hướng quan sát như một khán giả thay vị trực tiếp tham gia dán giấy và tranh luận. Việc loại bỏ ghế buộc tất cả các thành viên phải đứng, di chuyển liên tục trước bức tường lớn, từ đó duy trì mức độ tập trung, năng lượng cao và tinh thần chủ động đóng góp tri thức.
+</details>
+
+---
+## III. Lời khuyên cho Senior Architect
+> *"EventStorming cũng giống như đi xe đạp. Bạn không thể học đi xe đạp chỉ bằng cách đọc sách — bạn phải nhảy lên xe và đạp. Hãy mạnh dạn bắt đầu một buổi workshop thực tế với team của bạn, làm theo 10 bước và rút kinh nghiệm sau mỗi phiên!"*

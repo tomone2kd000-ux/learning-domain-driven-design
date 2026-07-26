@@ -1,0 +1,43 @@
+---
+title: "Chương 8: Architectural Patterns (Các Mẫu Kiến Trúc Phần Mềm)"
+description: "Tổng quan về các mẫu kiến trúc phần mềm trong Domain-Driven Design: Layered Architecture, Ports & Adapters và CQRS."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tổng quan chương học" type="info">
+  Chương này chuyển hướng từ các mô hình thiết kế logic nghiệp vụ cục bộ (Tactical Business Logic Patterns) sang **Architectural Patterns** — những nguyên tắc tổ chức tổng thể cho codebase. Bạn sẽ nắm được cách phân chia ranh giới giữa Business Logic, User Interface và Infrastructure, đồng thời làm chủ 3 mô hình kiến trúc cốt lõi: **Layered Architecture**, **Ports & Adapters**, và **CQRS**.
+</Callout>
+
+## I. Phân Biệt Business Logic Patterns Và Architectural Patterns
+Trong các chương trước, chúng ta đã tìm hiểu các mẫu thiết kế nghiệp vụ chiến thuật (Tactical Patterns) như `Transaction Script`, `Active Record`, `Domain Model` và `Event-Sourced Domain Model`. Những mẫu thiết kế đó tập trung giải quyết câu hỏi: **"Làm thế nào để mô hình hóa và thực thi logic nghiệp vụ trong bộ nhớ?"**
+Tuy nhiên, logic nghiệp vụ không bao giờ tồn tại biệt lập một mình. Một hệ thống phần mềm thực tế phải gánh vác nhiều trách nhiệm kỹ thuật khác:
+- Tiếp nhận yêu cầu từ người dùng (HTTP API, GUI, CLI, Event Listener).
+- Lưu trữ và truy vấn dữ liệu từ cơ sở dữ liệu (Relational DB, NoSQL, Event Store).
+- Tương tác với các dịch vụ bên ngoài (Payment Gateway, Email Provider, Third-party APIs).
+Nếu không có một cấu trúc tổ chức chặt chẽ, logic nghiệp vụ rất dễ bị phân tán rải rác ở tầng giao diện người dùng, trong các Stored Procedure của cơ sở dữ liệu, hoặc lặp lại ở nhiều nơi. Khi logic nghiệp vụ bị lẫn lộn với cơ sở hạ tầng, việc bảo trì hay mở rộng phần mềm sẽ trở nên cực kỳ rủi ro và đắt đỏ.
+**Architectural Patterns** ra đời để thiết lập các nguyên tắc tổ chức codebase, xác định ranh giới rõ ràng giữa các thành phần chuyên biệt, quy định chiều phụ thuộc (dependency direction) và cách thức các thành phần trao đổi thông tin với nhau.
+## II. Ba Mẫu Kiến Trúc Cốt Lõi Trong DDD
+Trong chương này, chúng ta sẽ lần lượt đi sâu vào 3 mẫu kiến trúc phổ biến nhất trong phát triển phần mềm hiện đại:
+### 1. Kiến trúc Phân tầng (Layered Architecture)
+Tổ chức codebase thành các lớp nằm ngang (horizontal layers), phân tách rõ ràng giữa tầng giao diện (`Presentation Layer`), tầng nghiệp vụ (`Business Logic Layer` / `Domain Layer`), tầng ứng dụng (`Application Layer` / `Service Layer`) và tầng truy xuất dữ liệu (`Data Access Layer` / `Infrastructure Layer`).
+### 2. Kiến trúc Ports & Adapters (Hexagonal Architecture)
+Giải quyết triệt để sự phụ thuộc của Domain Logic vào cơ sở hạ tầng bằng cách áp dụng **Nguyên lý Đảo ngược Phụ thuộc (Dependency Inversion Principle - DIP)**. Logic nghiệp vụ đặt tại trung tâm (Core Domain), giao tiếp với thế giới bên ngoài thông qua các cổng giao tiếp chuẩn (`Ports`) và các bộ kết nối kỹ thuật (`Adapters`).
+### 3. Mẫu CQRS (Command-Query Responsibility Segregation)
+Tách biệt hoàn toàn luồng ghi dữ liệu (`Command Model` - xử lý nghiệp vụ và invariants) và luồng đọc dữ liệu (`Query Model` - tối ưu hóa tốc độ truy vấn/báo cáo). Mô hình này đặc biệt mạnh mẽ khi kết hợp với `Event Sourcing` hoặc các hệ thống có tỉ lệ Đọc/Ghi chênh lệch lớn.
+---
+## III. Cấu Trúc Nội Dung Chương 8
+| Bài học | Chủ đề chính | Nội dung cốt lõi |
+| :--- | :--- | :--- |
+| **[8.1. Layered Architecture](./01-layered-architecture)** | Kiến trúc Phân tầng | Phân tích 3 & 4 tầng, Quy tắc phụ thuộc (Dependency Rule), Sự linh hoạt tầng, Khi nào nên sử dụng. |
+| **[8.2. Ports & Adapters](./02-ports-and-adapters)** | Kiến trúc Lục giác | Đảo ngược phụ thuộc (DIP), Inbound/Outbound Ports, Driving/Driven Adapters, Bảo vệ Core Domain. |
+| **[8.3. CQRS Pattern](./03-cqrs-pattern)** | Tách biệt Command - Query | Polyglot Persistence, Projections (Đồng bộ vs Bất đồng bộ), Ứng dụng thực tế với Event Sourcing. |
+| **[8.4. Tóm tắt & Bài tập](./04-tom-tat)** | Tổng kết & Heuristics | Bảng so sánh 3 kiến trúc, Cây quyết định lựa chọn theo Subdomain, Câu hỏi trắc nghiệm & tự luận củng cố. |
+<details>
+<summary><b>🔍 Tại sao việc chọn Architectural Pattern lại quyết định sự thành bại của dự án? (Bấm để xem)</b></summary>
+
+Chọn sai kiến trúc không làm ứng dụng sập ngay lập tức ở giai đoạn MVP, nhưng nó sẽ tích tụ **Nợ kỹ thuật (Technical Debt)** với tốc độ phi mã. 
+- Nếu dùng `Layered Architecture` cổ điển cho một Core Domain phức tạp, bạn sẽ dễ bị sa lầy vào việc rò rỉ chi tiết lưu trữ (Database schema) vào các Entity nghiệp vụ.
+- Nếu dùng `Ports & Adapters` cho một ứng dụng CRUD đơn giản, bạn sẽ phải tốn hàng đống code boilerplate (Interfaces, DTO Mappers, Adapters) không cần thiết.
+- Nếu dùng `CQRS` không đúng lúc, bạn phải đối mặt với rủi ro về độ nhất quán cuối cùng (Eventual Consistency) và độ phức tạp của việc đồng bộ hóa dữ liệu.
+Chương học này sẽ trang bị cho bạn **Design Heuristics** (nguyên tắc kinh nghiệm) để đưa ra quyết định kiến trúc chính xác cho từng `Bounded Context`.
+</details>

@@ -1,0 +1,35 @@
+---
+title: "Mở đầu & Tổng quan Chương 5: Triển khai Business Logic đơn giản"
+description: "Tổng quan về các mẫu thiết kế logic nghiệp vụ cho các phân miền đơn giản: Transaction Script và Active Record."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt bài học" type="info">
+  **Chương 5** mở đầu cho chuỗi nội dung về thiết kế chi tiết (Tactical Design) — tập trung vào các mẫu thiết kế triển khai **Business Logic**. Trong bài học này, chúng ta sẽ tìm hiểu vai trò cốt lõi của logic nghiệp vụ trong phần mềm và hai mẫu thiết kế nền tảng dành cho các phân miền (Subdomain) có độ phức tạp thấp: **Transaction Script** và **Active Record**.
+</Callout>
+
+## I. Vai Trò Cột Trụ Của Business Logic
+**Business logic** (Logic nghiệp vụ) là trái tim và là thành phần quan trọng nhất của mọi hệ thống phần mềm. Đây chính là lý do tồn tại của ứng dụng. Giao diện người dùng (UI) có thể mượt mà, bóng bẩy và cơ sở dữ liệu (Database) có thể truy vấn cực nhanh, nhưng nếu phần mềm không xử lý chính xác các quy tắc nghiệp vụ của doanh nghiệp, ứng dụng đó cũng chỉ là một sản phẩm đắt đỏ mà không mang lại giá trị thực tế.
+Như đã phân tích ở các chương trước:
+- Không phải mọi **Subdomain** trong hệ thống đều có tầm quan trọng chiến lược và độ phức tạp giống nhau.
+- Các phân miền nghiệp vụ khác nhau đòi hỏi các phương pháp mô hình hóa và kỹ thuật lập trình tương ứng.
+## II. Phân Loại Các Mẫu Thiết Kế Nghiệp Vụ (Business Logic Patterns)
+Dựa trên độ phức tạp và mức độ biến đổi của nghiệp vụ, DDD chia các mẫu thiết kế logic nghiệp vụ thành hai nhóm chính:
+1. **Simple Business Logic Patterns (Mẫu thiết kế cho nghiệp vụ đơn giản - Chương 5):**
+   - **Transaction Script**: Triển khai các thao tác nghiệp vụ dưới dạng các thủ tục (procedural scripts) độc lập.
+   - **Active Record**: Đóng gói cấu trúc bảng cơ sở dữ liệu thành các đối tượng chứa cả dữ liệu lẫn phương thức truy vấn CRUD cơ bản.
+2. **Complex Business Logic Patterns (Mẫu thiết kế cho nghiệp vụ phức tạp - Chương 6 & 7):**
+   - **Domain Model**: Mô hình hóa nghiệp vụ hướng đối tượng với các `Entity`, `Value Object`, `Aggregate` giàu quy tắc.
+   - **Event-Sourced Domain Model**: Lưu trữ toàn bộ lịch sử biến đổi trạng thái dưới dạng một chuỗi các `Domain Event` bất biến.
+## III. Cấu Trúc Nội Dung Chương 5
+Trong Chương 5, chúng ta sẽ lần lượt đi sâu vào các chủ đề:
+- **Bài 01: Transaction Script** — Bản chất thủ tục, cơ chế đảm bảo tính giao dịch (transactional behavior) và 3 cạm bẫy gây hư hỏng dữ liệu (Data Corruption).
+- **Bài 02: Active Record** — Đóng gói cấu trúc dữ liệu quan hệ, phân biệt Active Record với Anemic Domain Model.
+- **Bài 03: Khi nào nên áp dụng** — Tiêu chí lựa chọn mẫu thiết kế phù hợp cho Supporting Subdomain và Generic Subdomain.
+- **Bài 04: Tóm tắt & Bài tập** — Tổng kết tư duy kiến trúc và bộ câu hỏi củng cố kiến thức.
+<details>
+<summary><b>🔍 Phân tích của Senior Dev: Tại sao không nên cồng kềnh hóa mọi thứ ngay từ đầu?</b></summary>
+
+Rất nhiều kỹ sư khi vừa tiếp cận DDD thường rơi vào bẫy "over-engineering" — cố gắng áp dụng `Aggregate`, `Value Object`, `Repository` hay `Event Sourcing` cho mọi module trong hệ thống. 
+Tuy nhiên, đối với các **Generic Subdomain** hoặc **Supporting Subdomain** (nơi logic thực chất chỉ là các thao tác CRUD cơ bản hoặc tác vụ xử lý dữ liệu đơn giản), việc áp dụng **Transaction Script** hoặc **Active Record** sẽ giúp mã nguồn đơn giản, tinh gọn, dễ bảo trì và tiết kiệm đáng kể chi phí phát triển.
+</details>

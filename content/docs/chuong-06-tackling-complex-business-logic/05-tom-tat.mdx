@@ -1,0 +1,63 @@
+---
+title: "Tóm Tắt & Bài Tập Củng Cố Chương 6"
+description: "Tổng kết kiến thức về Tactical DDD, Domain Model Pattern và các bài tập luyện tập tư duy kiến trúc."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt bài học" type="info">
+  Bài học này tổng kết các khái niệm cốt lõi của **Chương 6: Xử lý Business Logic Phức tạp**, đồng thời cung cấp bộ câu hỏi củng cố tư duy về **Value Object**, **Entity**, **Aggregate** và **Repository Pattern**.
+</Callout>
+
+## I. Tóm Tắt Các Điểm Cốt Lõi
+1. **Domain Model Pattern:** Giải pháp dành cho **Core Subdomain** có các quy tắc nghiệp vụ chằng chịt, phức tạp. Đưa trực tiếp **Ubiquitous Language** vào mã nguồn.
+2. **Value Object:** Đối tượng bất biến, không có ID, tự đóng gói quy tắc hợp lệ của dữ liệu và so sánh dựa trên giá trị thuộc tính.
+3. **Entity:** Đối tượng có định danh duy nhất (ID) và trạng thái thay đổi theo thời gian.
+4. **Aggregate:**
+   - Cụm các Entity/Value Objects chung ranh giới giao dịch nhằm bảo vệ **Invariants**.
+   - Mọi tương tác bên ngoài phải thông qua **Aggregate Root**.
+   - **Quy tắc 1-1:** Chỉ thay đổi duy nhất một Aggregate instance trong một Database Transaction.
+5. **Repository:** Trừu tượng hóa thao tác nạp/lưu Aggregate Root từ bộ nhớ ra cơ sở dữ liệu.
+6. **Domain Service:** Hàm nghiệp vụ không trạng thái xử lý logic phối hợp giữa nhiều Aggregate.
+---
+## II. Bài Tập Củng Cố Kiến Thức (Exercises)
+<details>
+<summary><b>❓ Câu 1: Phát biểu nào sau đây là ĐÚNG về Value Object?</b></summary>
+
+A. Value Object chỉ chứa dữ liệu, không thể chứa phương thức nghiệp vụ.  
+B. Value Object chỉ chứa phương thức, không thể chứa dữ liệu.  
+C. Value Object có tính chất bất biến (Immutable).  
+D. Trạng thái của Value Object có thể bị sửa đổi trực tiếp sau khi khởi tạo.  
+> **Đáp án đúng: C**  
+> **Giải thích:** Value Object hoàn toàn có thể chứa cả dữ liệu lẫn phương thức nghiệp vụ (Behavior). Tuy nhiên, đặc tính quan trọng nhất của nó là **bất biến (Immutable)**. Bất kỳ thao tác làm thay đổi giá trị nào cũng sẽ trả về một instance Value Object mới.
+</details>
+
+<details>
+<summary><b>❓ Câu 2: Trong mẫu thiết kế Domain Model, thành phần nào đóng vai trò là ranh giới giao dịch (Transactional Boundary)?</b></summary>
+
+A. Entity  
+B. Value Object  
+C. Domain Service  
+D. Aggregate  
+> **Đáp án đúng: D**  
+> **Giải thích:** Aggregate được định nghĩa chính là ranh giới nhất quán giao dịch (Transactional & Consistency Boundary) nhằm đảm bảo mọi ràng buộc toàn vẹn (Invariants) bên trong nó luôn luôn đúng.
+</details>
+
+<details>
+<summary><b>❓ Câu 3: Tại sao Tactical DDD lại đưa ra nguyên tắc: "Chỉ được phép sửa đổi duy nhất 1 Aggregate instance trong 1 Database Transaction"?</b></summary>
+
+> **Giải thích của Senior Dev:**  
+> Nếu bạn cố gắng sửa đổi nhiều Aggregate trong cùng 1 Transaction:
+> 1. **Khóa DB quá rộng:** Bạn sẽ mở rộng ranh giới giao dịch, gây ra hiện tượng nghẽn khóa (Lock Contention) làm giảm nghiêm trọng hiệu năng và khả năng mở rộng (Scalability) của hệ thống.
+> 2. **Vi phạm ranh giới:** Việc sửa Aggregate A đòi hỏi sửa Aggregate B đồng thời chứng tỏ thiết kế ranh giới Aggregate của bạn có thể đã bị sai. Cần tách thành 2 Transaction riêng biệt kết nối qua Domain Events (Eventual Consistency).
+</details>
+
+<details>
+<summary><b>❓ Câu 4: Trường hợp nào sau đây bắt buộc phải dùng Domain Service thay vì đặt method vào Aggregate Root?</b></summary>
+
+A. Khi cần thực hiện phép tính toán trên các thuộc tính nội bộ của Aggregate.  
+B. Khi quy tắc nghiệp vụ đòi hỏi truy vấn dữ liệu từ 2 hoặc nhiều Aggregate khác nhau và cần kiểm tra chính sách toàn cục.  
+C. Khi muốn lưu Aggregate vào cơ sở dữ liệu.  
+D. Khi cần khởi tạo một Value Object mới.  
+> **Đáp án đúng: B**  
+> **Giải thích:** Đặt logic liên quan đến Aggregate B vào bên trong Aggregate Root A sẽ làm rò rỉ ranh giới và tăng độ phụ thuộc chặt chẽ (Coupling) không cần thiết. Khi logic nghiệp vụ vượt quá phạm vi một Aggregate, đó chính là nơi **Domain Service** phát huy tác dụng.
+</details>

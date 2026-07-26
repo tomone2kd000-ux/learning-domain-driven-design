@@ -1,0 +1,53 @@
+---
+title: "02. Phân định Ranh giới Microservices"
+description: "Ứng dụng triết lý Deep Services và các công cụ Bounded Context, Aggregate, Subdomain để phân định ranh giới Microservices chuẩn xác."
+---
+
+<Callout title="Nguyên lý cốt lõi" type="info">
+Để thiết kế Microservices thành công, bạn phải nắm vững triết lý **Deep Services**: một dịch vụ tốt là dịch vụ có **Giao diện public nhỏ gọn (Simple Interface)** nhưng che giấu được **Khả năng nghiệp vụ phức tạp & sâu sắc bên trong (Deep Functionality)**.
+</Callout>
+
+## I. Triết lý Deep Services (John Ousterhout)
+Trong cuốn sách kinh điển *Philosophy of Software Design*, GS. **John Ousterhout** đã đưa ra khái niệm phân biệt giữa **Deep Modules** và **Shallow Modules**. Triết lý này hoàn toàn đúng đắn khi áp dụng vào kiến trúc Microservices.
+  DEEP SERVICE (TỐT)                   SHALLOW SERVICE (TỆ)
++-----------------------+             +-----------------------+
+|  Simple Public API    |             | Complex Public API    |
++-----------------------+             +-----------------------+
+|                       |             |                       |
+|                       |             | Logic mỏng / rỗng     |
+|   Rich Business Logic |             +-----------------------+
+|   & Complex State     |
+|                       |
++-----------------------+
+### 1. Deep Service (Dịch vụ Sâu)
+- **Đặc điểm**: Cung cấp một giao diện API đơn giản, dễ sử dụng, nhưng bên trong giấu kín một khối lượng lớn logic nghiệp vụ phức tạp và các quy tắc bất biến.
+- **Giá trị**: Giảm độ phức tạp cho các client tiêu thụ API, giúp hệ thống dễ mở rộng và nâng cấp mã nguồn bên trong mà không ảnh hưởng bên ngoài.
+### 2. Shallow Service (Dịch vụ Nông)
+- **Đặc điểm**: Có giao diện API rườm rà với hàng chục tham số, nhưng bên trong logic lại rất mỏng (chỉ thực hiện các thao tác CRUD đơn thuần hoặc forward dữ liệu sang service khác).
+- **Tác hại**: Tốn chi phí quản lý hạ tầng và giao tiếp mạng nhưng không mang lại giá trị giảm độ phức tạp cho hệ thống.
+---
+## II. Phân định Ranh giới theo các khái niệm DDD
+DDD cung cấp 3 cấp độ đường ranh giới tự nhiên để cân nhắc chuyển thành Microservices:
+```mermaid
+graph TD
+    BC[Bounded Context] -->|Ranh giới chuẩn mực nhất| MS1[Microservice Ideal Boundary]
+    SUB[Subdomain] -->|Dùng khi tổng hợp miền| MS2[Coarse-grained Service]
+    AGG[Aggregate Root] -->|Chỉ dùng khi cần scale vật lý cực cao| MS3[Fine-grained Service]
+### 1. Bounded Contexts as Microservices Boundaries (Chuẩn mực nhất)
+Bounded Context là **đường ranh giới lý tưởng nhất** cho một Microservice:
+- **Quy tắc vàng**: Một Bounded Context có thể được triển khai dưới dạng 1 Microservice (hoặc vài Microservices nhỏ hơn nếu có nhu cầu scale phần cứng khác nhau). Tuy nhiên, **1 Microservice tuyệt đối KHÔNG ĐƯỢC vượt quá ranh giới của 1 Bounded Context**.
+- Lý do: Nếu 1 Microservice ôm lấy 2 Bounded Contexts, nó sẽ làm trộn lẫn 2 Ubiquitous Languages khác nhau, tạo ra sự mâu thuẫn về khái niệm trong mã nguồn.
+### 2. Aggregates as Microservices Boundaries
+Một số kiến trúc sư đề xuất coi mỗi **Aggregate** là một Microservice:
+- **Ưu điểm**: Cho phép mở rộng (scale) độc lập cấp độ cực kỳ nhỏ mịn.
+- **Nhược điểm**: Khiến số lượng Microservices tăng vọt. Nếu 2 Aggregates thường xuyên phải giao tiếp hoặc tham chiếu dữ liệu của nhau, việc tách chúng thành 2 microservices sẽ kéo theo chi phí latency qua mạng (Network Hop) vô cùng đắt đỏ.
+- **Lời khuyên**: Chỉ tách Aggregate thành Microservice riêng biệt nếu Aggregate đó có yêu cầu phi chức năng (Non-functional requirements) hoàn toàn khác biệt (như lưu lượng traffic cao gấp 1000 lần phần còn lại).
+### 3. Subdomains as Microservices Boundaries
+Một **Subdomain** (đặc biệt là Generic Subdomain hoặc Supporting Subdomain) có thể được gói gọn thành một Bounded Context và triển khai như một Microservice độc lập (ví dụ: Notification Service, Billing Service).
+---
+## III. Tóm tắt bài học
+- Thiết kế Microservices theo hướng **Deep Services**: Interface đơn giản, Logic bên trong sâu sắc.
+- **Bounded Context** là ranh giới lý tưởng nhất cho Microservices.
+- Tuyệt đối không cho phép 1 Microservice mở rộng vượt quá ranh giới của một Bounded Context.
+- Thận trọng khi tách Microservices ở cấp độ **Aggregate** để tránh tạo ra quá nhiều dịch vụ nhỏ mịn đắt đỏ.```
+```

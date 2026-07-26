@@ -1,0 +1,55 @@
+---
+title: "04. Separate Ways (Đường ai nấy đi)"
+description: "Khám phá mẫu hình Separate Ways - quyết định chiến lược cắt đứt tích hợp để đổi lấy sự độc lập và tốc độ phát triển."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Điểm cốt lõi" type="info">
+  **Separate Ways** (Đường ai nấy đi) là mẫu hình tích hợp đặc biệt nhất trong DDD: **Quyết định không tích hợp!** Khi chi phí truyền thông và kỹ thuật để kết nối hai Bounded Context vượt quá lợi ích mang lại, giải pháp thực tế nhất là cho phép hai bên phát triển độc lập và tự nhân bản dữ liệu/logic nếu cần.
+</Callout>
+
+## I. Tại Sao Lại Chọn "Không Tích Hợp"?
+Trong tư duy lập trình truyền thống, trùng lặp (Duplication) thường bị coi là điều cấm kỵ (theo nguyên tắc DRY - Don't Repeat Yourself). Tuy nhiên, ở cấp độ **Strategic Design**, sự trùng lặp đôi khi lại là quyết định kinh tế sáng suốt và thực tế nhất.
+```
+                  BÀI TOÁN CHI PHÍ TÍCH HỢP
+                             │
+     ┌───────────────────────┴───────────────────────┐
+     ▼                                               ▼
+Chi phí Tích hợp Kỹ thuật & Giao tiếp       Chi phí Tự code lại & Nhân bản
+- Họp hành thống nhất API hàng tuần         - Tự viết một module nhỏ (2 tuần)
+- Duy trì ACL / API Gateway / Message Queue - Tự lưu một bản copy dữ liệu tĩnh
+- Rủi ro vỡ hệ thống khi Upstream chết
+```
+Nếu **Chi phí Tích hợp > Chi phí Nhân bản**, bạn nên mạnh dạn chọn mẫu hình **Separate Ways**.
+---
+## II. Các Nguyên Nhân Dẫn Đến Separate Ways
+### 1. Rào cản Truyền thông & Chính trị Tổ chức (Communication Issues)
+Khi team Upstream hoàn toàn không hợp tác, trì hoãn trả lời ticket hàng tháng trời, hoặc hai team thuộc hai công ty con khác nhau với những mâu thuẫn về lợi ích. Việc cố gắng chờ đợi API của họ sẽ làm tê liệt tiến độ dự án của bạn.
+### 2. Sự Khác Biệt Quá Lớn Về Mô Hình (Model Differences)
+Khi mô hình dữ liệu của Upstream quá phức tạp và quái dị so với nhu cầu cực kỳ đơn giản của Downstream.
+- *Ví dụ*: Team Analytics chỉ cần 3 trường `User_ID`, `City`, `Age` để thống kê đồ thị. Nhưng team Core User Service bắt họ phải tích hợp qua một hệ thống Enterprise Service Bus (ESB) cồng kềnh với hàng trăm thủ tục xác thực phức tạp.
+### 3. Tận Dụng Giải Pháp Generic Subdomain Sẵn Có
+Thay vì cố tích hợp với một Bounded Context nội bộ đang viết dở dang và thiếu ổn định, team Downstream chọn giải pháp mua một dịch vụ SaaS bên ngoài hoặc sử dụng thư viện mã nguồn mở để tự vận hành độc lập.
+---
+## III. Hậu Quả và Sự Đổi Chác (Trade-offs)
+```
++-------------------------------------------------------------------------+
+|                        SEPARATE WAYS TRADE-OFFS                         |
++-------------------------------------------------------------------------+
+| LỢI ÍCH:                                                                |
+|  - Tốc độ phát triển độc lập tuyệt đối (Zero dependency)                |
+|  - Không bị nghẽn tiến độ bởi team khác                                 |
+|  - Kiến trúc cực kỳ đơn giản                                           |
++-------------------------------------------------------------------------+
+| THÁCH THỨC:                                                             |
+|  - Chấp nhận trùng lặp code và dữ liệu (Data duplication)               |
+|  - Nguy cơ dữ liệu không đồng nhất (Inconsistency) giữa các hệ thống     |
++-------------------------------------------------------------------------+
+```
+<details>
+<summary><b>🔍 Lời khuyên Senior Architect: Khi nào nên quay lại tích hợp?</b></summary>
+
+Separate Ways không bắt buộc phải là một quyết định vĩnh viễn.
+Bạn hoàn toàn có thể áp dụng Separate Ways ở giai đoạn đầu của dự án để đội ngũ giải phóng tốc độ, đưa tính năng ra thị trường nhanh nhất (Time-to-market). 
+Sau 6 tháng, khi quy trình nghiệp vụ đã ổn định và nhu cầu đồng bộ dữ liệu cao hơn, bạn có thể tái cấu trúc (refactor) chuyển từ `Separate Ways` sang `Customer-Supplier (ACL/OHS)` hoặc `Partnership`.
+</details>

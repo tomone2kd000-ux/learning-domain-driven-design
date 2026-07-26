@@ -1,0 +1,10 @@
+{
+  "title": "Chương 9: Communication Patterns",
+  "pages": [
+    "index",
+    "01-model-translated-events",
+    "02-outbox-pattern",
+    "03-sagas-and-process-managers",
+    "04-tom-tat"
+  ]
+}

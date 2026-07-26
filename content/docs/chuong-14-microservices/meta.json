@@ -1,0 +1,10 @@
+{
+  "title": "Chương 14: Microservices",
+  "pages": [
+    "index",
+    "01-microservices-and-ddd-relationship",
+    "02-microservices-boundaries",
+    "03-common-pitfalls",
+    "04-tom-tat"
+  ]
+}

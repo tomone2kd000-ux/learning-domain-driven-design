@@ -1,0 +1,71 @@
+---
+title: "8.4. Tóm tắt & Bài tập ôn tập Chương 8"
+description: "Tổng kết toàn bộ kiến thức về các Architectural Patterns trong DDD: Layered Architecture, Ports & Adapters, CQRS và bộ câu hỏi củng cố."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt chương" type="info">
+  Chương 8 đã trang bị cho bạn cái nhìn toàn cảnh về các mẫu kiến trúc phần mềm (`Architectural Patterns`). Không có kiến trúc nào là "liều thuốc tiên" hay "giải pháp vạn năng" (Silver Bullet); sự lựa chọn tối ưu phụ thuộc vào bản chất của `Subdomain` và `Business Logic Pattern` được áp dụng.
+</Callout>
+
+## I. Bảng So Sánh Tổng Hợp Các Kiến Trúc Phần Mềm
+| Tiêu chí | Layered Architecture | Ports & Adapters | CQRS Pattern |
+| :--- | :--- | :--- | :--- |
+| **Triết lý cốt lõi** | Phân tầng ngang theo kỹ thuật (UI, Business, Data). | Đảo ngược phụ thuộc (DIP), Core Domain ở trung tâm. | Tách biệt hoàn toàn luồng Ghi (Command) và Đọc (Query). |
+| **Hướng phụ thuộc** | Top-Down (Tầng trên phụ thuộc tầng dưới). | Outside-In (Hạ tầng phụ thuộc vào Core Ports). | Độc lập giữa Write Model và Read Model. |
+| **Mô hình nghiệp vụ** | Phù hợp `Transaction Script`, `Active Record`. | Phù hợp `Domain Model` phức tạp. | Bắt buộc cho `Event Sourcing`, phù hợp Read/Write tách biệt. |
+| **Độ linh hoạt Test** | Khó Unit Test độc lập nếu không có DB. | Cực kỳ dễ Unit Test với Mock Adapters. | Rất cao cho cả 2 luồng riêng biệt. |
+| **Độ phức tạp** | Thấp - Trung bình. | Trung bình - Cao. | Cao - Rất cao. |
+---
+## II. Decision Tree (Cây Quyết Định Lựa Chọn Kiến Trúc)
+```
+                            [Xác định Subdomain & Business Logic]
+                                             │
+               ┌─────────────────────────────┴─────────────────────────────┐
+               ▼                                                           ▼
+     [Supporting / Generic]                                        [Core Subdomain]
+   (Logic đơn giản, CRUD heavy)                                (Logic phức tạp, Invariants)
+               │                                                           │
+       ┌───────┴───────┐                                           ┌───────┴───────┐
+       ▼               ▼                                           ▼               ▼
+[Active Record] [Transaction Script]                        [Domain Model]   [Event Sourcing]
+       │               │                                           │               │
+       └───────┬───────┘                                           ▼               ▼
+               ▼                                           [Ports & Adapters]    [CQRS]
+     [Layered Architecture]
+```
+---
+## III. Câu Hỏi Củng Cố Kiến Thức (Quiz & Discussion)
+<details>
+<summary><b>❓ Câu 1: Những mẫu kiến trúc nào có thể sử dụng khi Business Logic được cài đặt dưới dạng Transaction Script? (Bấm để xem câu trả lời)</b></summary>
+
+**Đáp án & Giải thích:**
+- **Layered Architecture** là sự lựa chọn tự nhiên và phù hợp nhất cho `Transaction Script`. Do `Transaction Script` thường đơn giản, việc tổ chức theo tầng 3-tier hoặc 4-tier giúp code gọn gàng mà không phải tạo quá nhiều Abstractions không cần thiết.
+- Tuy nhiên, **Ports & Adapters** và **CQRS** cũng *có thể* áp dụng về mặt kỹ thuật, nhưng nó tạo ra sự phức tạp quá mức (`Over-engineering`) không tương xứng với độ đơn giản của Transaction Script.
+</details>
+
+<details>
+<summary><b>❓ Câu 2: Kiến trúc nào tách biệt hoàn toàn Logic nghiệp vụ khỏi các mối quan tâm về Cơ sở hạ tầng (Infrastructure concerns)? (Bấm để xem câu trả lời)</b></summary>
+
+**Đáp án & Giải thích:**
+- **Ports & Adapters (Hexagonal Architecture)**.
+- Nhờ áp dụng `Dependency Inversion Principle (DIP)`, Core Domain hoàn toàn không biết gì về cơ sở dữ liệu, UI hay các API bên ngoài. Tất cả sự giao tiếp đều qua các `Ports` (Interfaces), giúp Core Domain trở nên "bất biến" trước những thay đổi công nghệ.
+</details>
+
+<details>
+<summary><b>❓ Câu 3: Mẫu kiến trúc nào tách biệt mô hình Đọc (Read Model) và mô hình Ghi (Write Model)? (Bấm để xem câu trả lời)</b></summary>
+
+**Đáp án & Giải thích:**
+- **CQRS (Command-Query Responsibility Segregation)**.
+- CQRS phân tách rõ luồng thực thi lệnh làm thay đổi trạng thái (`Commands`) dùng `Command Model` và luồng truy vấn dữ liệu (`Queries`) dùng `Query Model`.
+</details>
+
+<details>
+<summary><b>❓ Câu 4: Phát biểu nào sau đây là ĐÚNG về mẫu kiến trúc CQRS? (Bấm để xem câu trả lời)</b></summary>
+
+**Đáp án & Giải thích:**
+- *A. CQRS yêu cầu bắt buộc phải sử dụng 2 cơ sở dữ liệu vật lý riêng biệt.* (SAI - CQRS có thể dùng chung 1 DB nhưng tách 2 Data Models/Tables).
+- *B. CQRS là mẫu duy nhất hỗ trợ Event Sourcing.* (SAI - Event Sourcing là cách lưu trữ state, nhưng CQRS giúp query dữ liệu Event Sourcing hiệu quả).
+- *C. CQRS cho phép tối ưu hóa độc lập hiệu năng và mô hình dữ liệu cho cả luồng Read và Write.* (**ĐÚNG**).
+- *D. CQRS nên được áp dụng cho mọi Bounded Context trong hệ thống.* (SAI - CQRS làm tăng độ phức tạp đáng kể, chỉ áp dụng khi cần thiết).
+</details>

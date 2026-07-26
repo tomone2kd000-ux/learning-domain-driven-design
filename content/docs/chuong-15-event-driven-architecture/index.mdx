@@ -1,0 +1,38 @@
+---
+title: "Chương 15: Kiến Trúc Hướng Sự Kiện (Event-Driven Architecture)"
+description: "Khám phá mối quan hệ giữa Kiến trúc Hướng sự kiện (EDA) và Domain-Driven Design (DDD), phân loại sự kiện và các nguyên tắc thiết kế hệ thống phân tán chống đứt gãy."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tổng quan chương" type="info">
+  **Chương 15: Event-Driven Architecture (EDA)** — Tìm hiểu cách kết hợp DDD với Kiến trúc Hướng sự kiện nhằm xây dựng các hệ thống phân tán có khả năng mở rộng cao (scalability), độ chống chịu lỗi bền bỉ (resilience) và tháo gỡ phụ thuộc tối đa (loose coupling). Chương này đi sâu vào bản chất của Event, phân biệt rõ rệt Command vs Event vs Message, 3 mô hình Event cốt lõi và các quy tắc thiết kế giúp phòng tránh thảm họa "Distributed Big Ball of Mud".
+</Callout>
+
+## I. Giới Thiệu Chương
+Trong thiết kế kiến trúc phần mềm hiện đại, đặc biệt là với các hệ thống phân tán và Microservices, **Event-Driven Architecture (EDA)** đã trở thành một phong cách kiến trúc chuẩn mực. EDA giúp hệ thống vận hành theo cơ chế bất đồng bộ (asynchronous), tối ưu hiệu năng và phản ứng linh hoạt với các biến động dữ liệu theo thời gian thực.
+Tuy nhiên, Event không phải là một "giải pháp vạn năng" (silver bullet) hay một thứ "gia vị thần kỳ" có thể rưới ngẫu nhiên lên một hệ thống Monolith cũ kỹ để tự động biến nó thành các dịch vụ độc lập. Trong thực tế, rất nhiều tổ chức khi áp dụng EDA đã vô tình biến hệ thống của mình thành một **Distributed Big Ball of Mud** (Thảm họa spaghetti code phân tán) do thiếu định hướng kiến trúc và hiểu sai ngữ nghĩa của các loại sự kiện.
+Chương này sẽ làm rõ mối liên kết hữu cơ giữa **Domain-Driven Design (DDD)** và **EDA**, cung cấp bức tranh toàn cảnh về cách các thành phần trong hệ thống giao tiếp qua Event, đồng thời trang bị các quy tắc kinh nghiệm (Design Heuristics) giúp bạn đưa ra những quyết định kiến trúc chính xác.
+---
+## II. Mục Tiêu Học Tập
+Sau khi hoàn thành chương này, bạn sẽ nắm vững:
+1. **Bản chất của EDA & Message**: Phân biệt rạch ròi giữa `Event`, `Command` và `Message`, cùng cấu trúc payload chuẩn của một Event trong hệ thống Enterprise.
+2. **Ba mô hình Event cơ bản trong EDA**:
+   - **Event Notification**: Thông báo sự kiện tinh gọn, yêu cầu bên nhận chủ động truy vấn ngược (callback) khi cần thêm thông tin.
+   - **Event-Carried State Transfer (ECST)**: Chuyển giao trạng thái đầy đủ giúp phía nhận tự lưu trữ và truy cập cục bộ mà không cần gọi ngược API.
+   - **Domain Event**: Phản ánh chính xác các sự kiện nghiệp vụ quan trọng được đồng nhất trong Ngôn ngữ thống nhất (Ubiquitous Language).
+3. **Nhận diện và phòng ngừa các dạng Coupling trong EDA**: Khắc phục `Temporal Coupling` (Gắn kết thời gian), `Functional Coupling` (Gắn kết chức năng), và `Implementation Coupling` (Gắn kết triển khai).
+4. **Quy tắc kinh nghiệm thiết kế (Design Heuristics)**: Chiến lược xử lý sự cố (Assume the worst), phân tách Public Events vs Private Events, và đánh giá yêu cầu về tính nhất quán dữ liệu (Consistency Requirements).
+---
+## III. Nội Dung Chi Tiết Trong Chương
+Chương 15 được chia làm 4 bài học chuyên sâu theo lộ trình:
+- **[15.1. Nền tảng EDA (Events, Commands & Messages)](./01-eda-foundations)**: Định nghĩa EDA, cơ chế truyền tin bất đồng bộ, sự khác biệt giữa Command và Event, và cấu trúc kỹ thuật của một Event.
+- **[15.2. Các Loại Event trong Hệ Thống](./02-types-of-events)**: Phân tích chuyên sâu 3 mẫu Event (Event Notification, ECST, Domain Event), so sánh ưu/nhược điểm và kịch bản ứng dụng thực tế.
+- **[15.3. Quy Tắc Thiết Kế & Tái Cấu Trúc EDA](./03-eda-design-heuristics)**: Phân tích thảm họa "Distributed Big Ball of Mud", các dạng Coupling, chiến lược refactoring và các heuristic thiết kế EDA chuẩn Senior Architect.
+- **[15.4. Tóm Tắt & Bài Tập Tự Luyện](./04-tom-tat)**: Tổng kết các tư duy cốt lõi và hệ thống câu hỏi trắc nghiệm / tự luận kiểm tra kiến thức có phân tích đáp án chi tiết.
+---
+<details>
+<summary><b>🔍 Tại sao DDD lại cần đến Event-Driven Architecture? (Bấm để xem)</b></summary>
+
+Trong các mẫu thiết kế chiến thuật (Tactical Patterns) của DDD, chúng ta đã quen thuộc với khái niệm `Domain Event` ở phạm vi nội bộ của một Bounded Context. Tuy nhiên, khi hệ thống mở rộng thành kiến trúc phân tán (nhiều Bounded Contexts hoặc Microservices), việc chia sẻ thông tin giữa các Bounded Context không thể dựa trên các truy vấn đồng bộ (synchronous HTTP REST hoặc gRPC) vì điều này gây ra sự gắn kết chặt chẽ (tight coupling) và dễ làm sụp đổ toàn bộ chuỗi hệ thống khi một service bị gián đoạn.
+EDA cung cấp hạ tầng giao tiếp bất đồng bộ, giúp các Bounded Context giữ vững tính tự chủ ranh giới (Boundary Autonomy), trong khi DDD cung cấp ý nghĩa nghiệp vụ (semantics) chính xác cho các sự kiện phát đi. Sự kết hợp **DDD + EDA** chính là chìa khóa để kiến tạo các hệ thống Enterprise có khả năng tiến hóa bền vững.
+</details>

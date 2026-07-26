@@ -1,0 +1,74 @@
+---
+title: "10.2. Architectural Heuristics (Nguyên Tắc Kinh Nghiệm Kiến Trúc)"
+description: "Quy trình kết nối Mẫu thiết kế nghiệp vụ với Kiến trúc phần mềm và Chiến lược kiểm thử: Cây quyết định tổng hợp từ Subdomain đến Testing Strategy."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt bài học" type="info">
+  Sau khi đã xác định được mẫu thiết kế logic nghiệp vụ (`Business Logic Pattern`), bước tiếp theo là lựa chọn mẫu kiến trúc codebase (**Architectural Pattern**) và chiến lược kiểm thử (**Testing Strategy**) tương thích. Bài học này trình bày các heuristics kết nối hoàn chỉnh 3 trụ cột này.
+</Callout>
+
+## I. Ánh Xạ Giữa Business Logic Pattern Và Architectural Pattern
+Mỗi mẫu thiết kế nghiệp vụ có những yêu cầu về mặt tổ chức code khác nhau. Áp dụng sai kiến trúc sẽ tạo ra sự gượng ép hoặc phung phí tài nguyên.
+```
+┌────────────────────────────────┐         ┌────────────────────────────────┐
+│     BUSINESS LOGIC PATTERN     │         │      ARCHITECTURAL PATTERN     │
+├────────────────────────────────┤         ├────────────────────────────────┤
+│ Transaction Script             ├────────►│ Layered Architecture           │
+│ Active Record                  │         │ (3-Tier / 4-Tier Classic)      │
+├────────────────────────────────┤         ├────────────────────────────────┤
+│ Domain Model                   ├────────►│ Ports & Adapters               │
+│                                │         │ (Hexagonal Architecture)       │
+├────────────────────────────────┤         ├────────────────────────────────┤
+│ Event-Sourced Domain Model     ├────────►│ CQRS Pattern                   │
+│                                │         │ (Command-Query Segregation)    │
+└────────────────────────────────┘         └────────────────────────────────┘
+```
+### 1. Transaction Script / Active Record $\rightarrow$ Layered Architecture
+- **Lý do**: Khi logic nghiệp vụ đơn giản và phụ thuộc trực tiếp vào cấu trúc cơ sở dữ liệu, **Layered Architecture** là sự lựa chọn tự nhiên. Việc thêm các abstraction layer phức tạp như Ports & Adapters trong kịch bản này chỉ làm tăng code boilerplate mà không mang lại giá trị thực tế.
+### 2. Domain Model $\rightarrow$ Ports & Adapters
+- **Lý do**: `Domain Model` đòi hỏi ranh giới bảo vệ `Encapsulation` khắt khe và độc lập tuyệt đối khỏi các chi tiết hạ tầng kỹ thuật. **Ports & Adapters** cung cấp cơ chế đảo ngược phụ thuộc (`DIP`), cho phép Core Domain nằm ở vị trí trung tâm và coi Database/UI là các adapter cắm nối bên ngoài.
+### 3. Event-Sourced Domain Model $\rightarrow$ CQRS Pattern
+- **Lý do**: Một hệ thống `Event Sourcing` lưu trữ trạng thái dưới dạng luồng sự kiện (Append-only Event Stream). Việc truy vấn trực tiếp trên luồng sự kiện là cực kỳ kém hiệu quả. **CQRS** là mảnh ghép bắt buộc để chiếu (`Project`) các sự kiện đó thành các Read Models tối ưu cho việc truy vấn.
+---
+## II. Heuristics Lựa Chọn Chiến Lược Kiểm Thử (Testing Strategy)
+Chiến lược kiểm thử phần mềm phải phản ánh kiến trúc của codebase. Đừng áp dụng cùng một mô hình kim tự tháp kiểm thử (Testing Pyramid) cho mọi dự án!
+| Business Logic & Architecture | Chiến lược Test chủ đạo | Trọng tâm kiểm thử |
+| :--- | :--- | :--- |
+| **Transaction Script + Layered Architecture** | **Integration Testing** | Do logic gắn liền với Database, viết Unit Test mốc (Mocking) không hiệu quả. Hãy tập trung kiểm thử tích hợp thực tế với Database (dùng Testcontainers hoặc DB test). |
+| **Active Record + Layered Architecture** | **Integration Testing** | Kiểm thử các phương thức CRUD và truy vấn SQL/ORM thực tế với Database. |
+| **Domain Model + Ports & Adapters** | **Classic Unit Testing Pyramid** | 70% **Unit Tests** siêu nhanh cho Entities, Aggregates và Domain Services (không cần DB); 20% Integration Tests cho Adapters; 10% E2E Tests. |
+| **Event-Sourcing + CQRS** | **State & Event-driven Testing** | Unit Tests kiểm tra xem *Command X có phát ra Event Y hay không*; Integration Tests kiểm tra các *Projections / Read Models*. |
+---
+## III. Cây Quyết Định Kiến Trúc Tổng Hợp (Unified Decision Tree)
+Dưới đây là sơ đồ cây quyết định tổng hợp giúp một Senior Architect đưa ra quyết định từ A đến Z cho một `Bounded Context`:
+```
+                       [Bắt đầu: Phân tích Subdomain]
+                                     │
+           ┌─────────────────────────┴─────────────────────────┐
+           ▼                                                   ▼
+   [Supporting / Generic]                              [Core Subdomain]
+           │                                                   │
+  (Logic đơn giản / CRUD)                           (Logic phức tạp, Invariants)
+           │                                                   │
+     ┌─────┴─────┐                                       ┌─────┴─────┐
+     ▼           ▼                                       ▼           ▼
+[Trans.Script] [Active Rec.]                         [Domain Model] [Event Sourced]
+     │           │                                       │           │
+     └─────┬─────┘                                       ▼           ▼
+           ▼                                     [Ports & Adapters] [CQRS]
+ [Layered Architecture]                                  │           │
+           │                                             ▼           ▼
+           ▼                                     [Unit Test Focus] [Event/Projection Test]
+[Integration Test Focus]
+```
+---
+<details>
+<summary><b>🔍 Ví dụ minh họa: Phân tích quyết định cho hệ thống Thanh Toán (Bấm để xem)</b></summary>
+
+Giả sử bạn thiết kế module **Thanh toán trực tuyến (Payment Processing)**:
+1. **Subdomain**: Core Subdomain (Lợi thế cạnh tranh, tích hợp 10+ cổng thanh toán, xử lý rủi ro).
+2. **Business Logic**: `Domain Model` (Ràng buộc chặt chẽ về số tiền, ngoại tệ, rủi ro gian lận).
+3. **Architecture**: `Ports & Adapters` (Các cổng thanh toán Stripe, PayPal là Outbound Ports/Adapters; REST API / Webhooks là Inbound Adapters).
+4. **Testing Strategy**: Unit Test 100% logic tính phí, quy đổi ngoại tệ và kiểm tra điều kiện thanh toán không cần mạng/DB; Integration Test riêng cho từng Adapter cổng thanh toán.
+</details>

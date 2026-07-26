@@ -1,0 +1,78 @@
+---
+title: "03. Mẫu hình Khách hàng - Nhà cung cấp (Customer-Supplier)"
+description: "Phân tích 3 mẫu hình tích hợp khi có sự lệch cán cân quyền lực: Conformist, Anti-Corruption Layer (ACL) và Open-Host Service (OHS)."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Điểm cốt lõi" type="info">
+  Trong nhóm mẫu hình **Customer-Supplier**, bên cung cấp dịch vụ nằm ở vị trí **Upstream (Supplier)** và bên tiêu thụ nằm ở vị trí **Downstream (Customer)**. DDD cung cấp 3 pattern kỹ thuật xử lý sự lệch cán cân quyền lực giữa hai bên: **Conformist**, **ACL**, và **OHS**.
+</Callout>
+
+## I. Tổng Quan Mối Quan Hệ Customer-Supplier
+Không giống như nhóm Cooperation (Hợp tác bình đẳng), trong mô hình Customer-Supplier, hai đội ngũ có thể đạt được thành công độc lập. Do đó, cán cân quyền lực thường nghiêng về một bên:
+- Phổ biến nhất: Phía Upstream giữ quyền tự quyết về thiết kế API, phía Downstream phải chủ động thích ứng.
+```
++---------------------------+                      +---------------------------+
+|    UPSTREAM (SUPPLIER)    | -------------------> |   DOWNSTREAM (CUSTOMER)   |
+| (Nơi cung cấp Service/API)|  Chiều thay đổi API  | (Nơi tiêu thụ dữ liệu)    |
++---------------------------+                      +---------------------------+
+```
+---
+## II. 3 Mẫu Hình Tích Hợp Chi Tiết
+### 1. Conformist (Mẫu hình Tuân Thủ)
+- **Kịch bản**: Bên Upstream đưa ra API theo mô hình của họ với thái độ *"Dùng thì dùng, không dùng thì thôi"* (Take it or leave it). Bên Downstream không có đủ quyền lực để yêu cầu Upstream thay đổi API.
+- **Giải pháp**: Bên Downstream quyết định **tuân thủ (conform)** hoàn toàn theo mô hình của Upstream, sử dụng trực tiếp cấu trúc dữ liệu của Upstream làm mô hình nội bộ của mình.
+- **Khi nào nên dùng**: Khi mô hình của Upstream đã rất chuẩn mực, hoặc khi Downstream chỉ làm một tính năng phụ không đáng tốn chi phí thiết kế mô hình riêng.
+---
+## 2. Anti-Corruption Layer - ACL (Lớp Chống Ô Nhiễm Mô Hình)
+- **Kịch bản**: Bên Upstream có một mô hình dữ liệu rất "bẩn", hỗn loạn (ví dụ: hệ thống Legacy Core Banking từ 20 năm trước) hoặc mô hình hoàn toàn bất đồng về tư duy nghiệp vụ với Downstream.
+- **Giải pháp**: Bên Downstream **tự xây dựng một lớp phiên dịch kỹ thuật (Anti-Corruption Layer)** đứng trước ứng dụng của mình. 
+  - ACL tiếp nhận dữ liệu từ Upstream, dịch (map) nó thành mô hình sạch sẽ của Downstream.
+  - Mọi mã nguồn nghiệp vụ bên trong Downstream chỉ thao tác trực tiếp với mô hình sạch này.
+```
++-------------------+      Mô hình bẩn      +---------------------------------+
+| Upstream System   | --------------------> | ANTICORRUPTION LAYER (ACL)      |
+| (Legacy / ERP)    |                       | (Dịch Upstream Model -> Clean)  |
++-------------------+                       +---------------------------------+
+                                                            |
+                                                            v Mô hình sạch
+                                            +---------------------------------+
+                                            | Downstream Bounded Context      |
+                                            | (Clean Domain Model)            |
+                                            +---------------------------------+
+```
+---
+## 3. Open-Host Service - OHS (Dịch Vụ Mở Rộng với Published Language)
+- **Kịch bản**: Bên Upstream phải phục vụ hàng chục hoặc hàng trăm bên Downstream khác nhau (ví dụ: API của Cổng thanh toán VnPay, Stripe). Upstream không thể sửa API theo ý thích riêng của từng Downstream.
+- **Giải pháp**: Bên Upstream thiết kế một **Published Language (Ngôn ngữ phát hành công khai)** ổn định (như OpenAPI/Swagger, JSON Schema, Protobuf) độc lập với mô hình lưu trữ cơ sở dữ liệu nội bộ của họ.
+- **Tác dụng**: Upstream có thể tự do tái cấu trúc Database hay mã nguồn nội bộ (Implementation Model) mà **không làm hư hỏng (break)** bất kỳ Downstream nào, miễn là Published Language được giữ nguyên vẹn.
+```
++-------------------------------------------------------------------------+
+|                    OPEN-HOST SERVICE PATTERN (OHS)                      |
+|                                                                         |
+|  +-------------------------------------------------------------------+  |
+|  | Upstream Internal Domain Model (Thay đổi tự do nội bộ)            |  |
+|  +-------------------------------------------------------------------+  |
+|                                   |                                     |
+|                                   v Translation                         |
+|  +-------------------------------------------------------------------+  |
+|  | PUBLISHED LANGUAGE (Swagger / JSON Schema / Protobuf API)         |  |
+|  +-------------------------------------------------------------------+  |
++-------------------------------------------------------------------------+
+            │                                           │
+            ▼ Downstream A                              ▼ Downstream B
+```
+---
+## III. Bảng So Sánh Các Pattern Customer-Supplier
+| Pattern | Quyền lực thuộc về | Vị trí đặt code phiên dịch | Ưu điểm | Nhược điểm |
+| :--- | :--- | :--- | :--- | :--- |
+| **Conformist** | Upstream | Không có | Đơn giản, không tốn công viết Adapter | Mô hình Downstream bị phụ thuộc và ô nhiễm |
+| **ACL** | Downstream | Đặt tại Downstream | Bảo vệ 100% mô hình Downstream sạch sẽ | Tốn công viết và duy trì lớp phiên dịch |
+| **OHS** | Upstream | Đặt tại Upstream | Phục vụ tốt nhiều Downstream, API ổn định | Upstream tốn công duy trì Published Language |
+<details>
+<summary><b>🔍 Phân tích thực thi ACL: Stateless vs Stateful Translation</b></summary>
+
+Lớp Anti-Corruption Layer (ACL) có thể được triển khai theo 2 cơ chế:
+1. **Stateless ACL (Phiên dịch không lưu trạng thái)**: Đặt một API Gateway hoặc Proxy (Kong, AWS API Gateway) đứng trước để chuyển đổi JSON payload từ Upstream sang cấu trúc Downstream ngay trên đường truyền.
+2. **Stateful ACL (Phiên dịch có lưu trạng thái)**: Khi việc phiên dịch đòi hỏi phải lưu giữ vết hoặc ánh xạ ID (ví dụ: Ánh xạ `Upstream_Legacy_ID_999` với `Downstream_UUID_abc`). ACL lúc này cần một Database riêng để duy trì bảng ánh xạ (Mapping Table).
+</details>

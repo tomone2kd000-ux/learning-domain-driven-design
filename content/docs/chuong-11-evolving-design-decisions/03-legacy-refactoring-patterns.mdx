@@ -1,0 +1,114 @@
+---
+title: "11.3. Legacy Refactoring Patterns (Mẫu Tái Cấu Trúc Hệ Thống Di Sản)"
+description: "Hiện đại hóa hệ thống Legacy Monolith bằng các mẫu thiết kế Strangler Fig Pattern, Bubble Context Pattern và Anti-Corruption Layer (ACL)."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt bài học" type="info">
+  Hệ thống di sản (**Legacy System / Big Ball of Mud**) là thách thức lớn nhất đối với các Senior Architect. Bài học này hướng dẫn ứng dụng các mẫu tái cấu trúc kinh điển — **Strangler Fig Pattern** và **Bubble Context Pattern** — để hiện đại hóa hệ thống từng bước một cách an toàn mà không làm gián đoạn hoạt động của doanh nghiệp.
+</Callout>
+
+## I. Thách Thức Từ Các Hệ Thống Di Sản (Legacy Monolith)
+Một hệ thống di sản (**Legacy System**) thường mang các đặc điểm:
+- Cấu trúc codebase bị thoái hóa thành **thảm họa spaghetti code / đống bùn lầy code (Big Ball of Mud)**: Logic nghiệp vụ, UI và truy vấn SQL trộn lẫn vào nhau.
+- Không có hệ thống kiểm thử tự động (Automated Test Suite).
+- Dữ liệu bị phụ thuộc vòng, Database Schema bị vi phạm các chuẩn normalization.
+- Rủi ro cực cao khi thay đổi bất kỳ dòng code nào.
+Chiến lược đập đi xây lại từ đầu ("Big Bang Rewrite") hầu như luôn dẫn đến thất bại. Giải pháp DDD là **Tái cấu trúc từng bước (Incremental Modernization)**.
+---
+## II. Strangler Fig Pattern (Mẫu Cây Si Siết Cổ)
+**Strangler Fig Pattern** (do Martin Fowler đặt tên, lấy cảm hứng từ loài cây si bám vào cây cổ thụ và từng bước thay thế nó) là mẫu thiết kế hiện đại hóa di sản phổ biến nhất.
+```text
+                  ┌─────────────────────────────────────┐
+                  │   API GATEWAY / REVERSE PROXY       │
+                  └───────────┬─────────────────┬───────┘
+                              │                 │
+             (Routes New APIs)│                 │ (Routes Old APIs)
+                              ▼                 ▼
+             ┌──────────────────┐             ┌──────────────────┐
+             │ NEW MICROSERVICES│             │ LEGACY MONOLITH  │
+             │ (Bounded Context)│             │(Big Ball of Mud) │
+             └──────────────────┘             └──────────────────┘
+```
+### Quy trình 4 bước thực hiện Strangler Fig Pattern:
+1. **Bước 1: Thiết lập Interceptor Layer (API Gateway / Reverse Proxy)**
+   - Đặt một API Gateway (như Kong, NGINX, YARP) đứng trước toàn bộ hệ thống Legacy Monolith. Ban đầu, 100% lượng traffic vẫn được điều hướng thẳng vào Monolith.
+2. **Bước 2: Chiết xuất Bounded Context Đầu Tiên (Extract First Context)**
+   - Chọn một Subdomain có ranh giới tương đối độc lập (ví dụ `Notification` hoặc `Payment`).
+   - Xây dựng Bounded Context mới này bên ngoài Monolith bằng công nghệ và kiến trúc DDD chuẩn.
+3. **Bước 3: Điều Huống Traffic (Route Traffic)**
+   - Cấu hình API Gateway để điều hướng các API endpoints tương ứng (như `/api/v2/payments`) sang Bounded Context mới. Lượng traffic vào Monolith giảm dần.
+4. **Bước 4: Lặp Lại Và Gỡ Bỏ (Repeat & Strangle)**
+   - Lặp lại quy trình chiết xuất cho các Bounded Context tiếp theo. Khi toàn bộ các tính năng đã được chuyển sang microservices mới, Monolith cũ không còn traffic nào và bị ngắt điện.
+---
+## III. Bubble Context Pattern (Mẫu Ngữ Cảnh Bong Bóng)
+Nếu bạn cần phát triển một tính năng mới quan trọng nhưng không có thời gian chiết xuất toàn bộ Monolith, **Bubble Context Pattern** là sự lựa chọn hoàn hảo.
+```text
+┌────────────────────────────────────────────────────────────────────────┐
+│                        LEGACY MONOLITH SYSTEM                          │
+│                                                                        │
+│   ┌────────────────────────────────────────────────────────────────┐   │
+│   │                     BUBBLE BOUNDED CONTEXT                     │   │
+│   │             (Clean Domain Model & Modern Tech)                 │   │
+│   └──────────────────────────────┬─────────────────────────────────┘   │
+│                                  │                                     │
+│                     ┌────────────▼─────────────┐                       │
+│                     │  ANTI-CORRUPTION LAYER   │                       │
+│                     │          (ACL)           │                       │
+│                     └────────────┬─────────────┘                       │
+│                                  │                                     │
+│   ┌──────────────────────────────▼─────────────────────────────────┐   │
+│   │                     LEGACY CODE & DATABASE                     │   │
+│   │                    (Big Ball of Mud Code)                      │   │
+│   └────────────────────────────────────────────────────────────────┘   │
+└────────────────────────────────────────────────────────────────────────┘
+```
+### Nguyên lý hoạt động:
+- **Tạo một "Bong bóng" Sạch (Clean Bubble)**: Xây dựng Bounded Context mới với mô hình miền chuẩn mực (`Domain Model`), hoàn toàn không bị ô nhiễm bởi tư duy code cũ.
+- **Bảo vệ bằng Anti-Corruption Layer (ACL)**: Đặt một tầng **ACL** bao quanh Bubble Context. ACL chịu trách nhiệm dịch thuật tất cả các lệnh gọi và dữ liệu giữa "Bong bóng sạch" và "đống bùn lầy code di sản" bên ngoài.
+- Khi làm việc bên trong Bubble Context, lập trình viên hoàn toàn được tận hưởng môi trường code sạch sẽ mà không phải lo lắng về legacy code.
+---
+## IV. Bảng So Sánh Strangler Fig Và Bubble Context
+| Tiêu chí | Strangler Fig Pattern | Bubble Context Pattern |
+| :--- | :--- | :--- |
+| **Mục tiêu chính** | Từng bước loại bỏ hoàn toàn hệ thống Monolith cũ. | Phát triển tính năng mới sạch sẽ bên cạnh Monolith cũ. |
+| **Hạ tầng** | Đòi hỏi API Gateway / Reverse Proxy tách rời dịch vụ. | Có thể triển khai như một module mới hoặc dịch vụ vệ tinh. |
+| **Cơ chế bảo vệ** | Điều hướng traffic ở mức Network/API. | Dịch thuật dữ liệu ở mức ứng dụng qua Anti-Corruption Layer. |
+| **Thời gian thu hoạch** | Dài hạn (Vài tháng đến vài năm). | Ngắn hạn (Có kết quả ngay cho tính năng mới). |
+---
+<details>
+<summary><b>🔍 Phân tích ví dụ: Xây dựng ACL cho Bubble Context (Bấm để xem)</b></summary>
+
+Giả sử bạn xây dựng Bubble Context cho module **Khuyến mãi (Promotions)** sạch sẽ, nhưng nó cần lấy dữ liệu người dùng từ bảng `USERS_OLD` có 150 cột hỗn loạn của Legacy Monolith.
+```typescript
+// Legacy User Record (Dữ liệu bẩn từ Monolith)
+interface LegacyUserRecord {
+  USR_ID: number;
+  USR_FIRST_NM: string;
+  USR_LAST_NM: string;
+  USR_STAT_CD: string; // 'A' = Active, 'I' = Inactive, 'D' = Deleted
+  PAY_VIP_FLG: number; // 1 = VIP, 0 = Normal
+}
+// Clean Domain Model trong Bubble Context
+export class Customer {
+  constructor(
+    public readonly id: CustomerId,
+    public readonly fullName: string,
+    public readonly isVip: boolean
+  ) {}
+}
+// Anti-Corruption Layer (ACL Mapper)
+export class LegacyUserACLMapper {
+  public static toDomain(legacy: LegacyUserRecord): Customer {
+    if (legacy.USR_STAT_CD !== 'A') {
+      throw new DomainException("User is not active.");
+    }
+    return new Customer(
+      new CustomerId(legacy.USR_ID.toString()),
+(legacy.USR_FIRST_NM + " " + legacy.USR_LAST_NM).trim(),
+      legacy.PAY_VIP_FLG === 1
+    );
+  }
+}
+```
+</details>

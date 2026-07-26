@@ -1,0 +1,55 @@
+---
+title: "Chương 10: Design Heuristics (Các Nguyên Tắc Kinh Nghiệm Thiết Kế)"
+description: "Tổng quan các nguyên tắc kinh nghiệm thiết kế (Design Heuristics) trong DDD: kết nối Strategic Design và Tactical Design, quy trình ra quyết định kiến trúc."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tổng quan chương học" type="info">
+  **Design Heuristics** (Các nguyên tắc kinh nghiệm thiết kế) là cầu nối quan trọng liên kết bức tranh chiến lược (**Strategic Design**) và triển khai kỹ thuật (**Tactical Design**). Chương này tổng hợp các quy tắc "ngón tay cái" giúp bạn đưa ra các quyết định kiến trúc nhanh chóng, chính xác dựa trên bản chất của từng `Subdomain` và loại hình bài toán nghiệp vụ.
+</Callout>
+
+## I. Khái Niệm "Heuristic" Trong Thiết Kế Phần Mềm
+Khái niệm **Heuristic** (nguyên tắc kinh nghiệm hay quy tắc "ngón tay cái" - Rule of Thumb) trong khoa học máy tính được định nghĩa:
+> *"Một Heuristic là một phương pháp giải quyết vấn đề không đảm bảo mang lại kết quả tối ưu tuyệt đối 100% trong mọi kịch bản lý thuyết, nhưng nó đủ tốt, thực tế và cực kỳ hiệu quả để đưa ra các quyết định đúng đắn trong thực tiễn."*
+Trong DDD, không có công thức cố định "đúng/sai" cho mọi dự án. Tuy nhiên, bằng cách áp dụng các **Design Heuristics**, bạn sẽ có một chiếc kim chỉ nam đáng tin cậy để lựa chọn đúng mẫu thiết kế nghiệp vụ (`Business Logic Pattern`), mẫu kiến trúc (`Architectural Pattern`) và chiến lược kiểm thử (`Testing Strategy`) cho từng `Bounded Context`.
+---
+## II. Chuỗi Quyết Định Từ Chiến Lược Đến Kỹ Thuật
+Một quyết định thiết kế phần mềm chuẩn Senior Dev luôn tuân theo chuỗi liên kết logic sau:
+```
+┌────────────────────────────────────────────────────────┐
+│     1. Phân tích Loại hình Subdomain (Domain Type)    │
+│        (Core Subdomain vs Supporting vs Generic)       │
+└───────────────────────────┬────────────────────────────┘
+                            │ (Quyết định)
+                            ▼
+┌────────────────────────────────────────────────────────┐
+│     2. Chọn Mẫu Thiết Kế Nghiệp Vụ (Business Logic)    │
+│  (Transaction Script / Active Record / Domain Model)   │
+└───────────────────────────┬────────────────────────────┘
+                            │ (Quyết định)
+                            ▼
+┌────────────────────────────────────────────────────────┐
+│     3. Chọn Mẫu Kiến Trúc Codebase (Architecture)      │
+│     (Layered Architecture / Ports & Adapters / CQRS)   │
+└───────────────────────────┬────────────────────────────┘
+                            │ (Quyết định)
+                            ▼
+┌────────────────────────────────────────────────────────┐
+│     4. Lựa Chọn Chiến Lược Kiểm Thử (Testing Strategy) │
+│  (Unit Testing Pyramid vs Integration Testing Focus)   │
+└────────────────────────────────────────────────────────┘
+```
+---
+## III. Cấu Trúc Nội Dung Chương 10
+| Bài học | Chủ đề chính | Nội dung cốt lõi |
+| :--- | :--- | :--- |
+| **[10.1. Heuristic Rules of Thumb](./01-heuristic-rules-of-thumb)** | Nguyên tắc Ngón tay cái | Bản chất của Heuristics, Bảng ma trận quyết định Business Logic theo Subdomain Type & Domain Complexity. |
+| **[10.2. Architectural Heuristics](./02-architectural-heuristics)** | Heuristics Kiến trúc | Kết nối Business Logic với Architectural Patterns & Testing Strategies, Cây quyết định tổng hợp. |
+| **[10.3. WolfDesk Case Study](./03-wolfdesk-case-study-analysis)** | Ca nghiên cứu thực tế | Phân tích toàn diện hệ thống WolfDesk (Helpdesk Ticketing System), áp dụng heuristics thiết kế từng Bounded Context. |
+| **[10.4. Tóm tắt & Bài tập](./04-tom-tat)** | Tổng kết & Củng cố | Ma trận quy trình ra quyết định, Bảng tra cứu Heuristics nhanh, Bộ câu hỏi ôn tập & thảo luận. |
+<details>
+<summary><b>🔍 Tại sao một Senior Architect cần làm chủ Design Heuristics? (Bấm để xem)</b></summary>
+
+Sai lầm phổ biến nhất của các kỹ sư phần mềm khi tiếp cận DDD là **"Áp dụng tất cả các pattern phức tạp nhất vào mọi nơi"** (Over-engineering) — ví dụ dùng Event Sourced Domain Model + CQRS + Ports & Adapters cho một trang quản lý danh mục đơn giản.
+Design Heuristics giúp bạn duy trì **Tính thực dụng (Pragmatism)**: chỉ đầu tư sự phức tạp kiến trúc vào những nơi thực sự mang lại giá trị cạnh tranh cốt lõi (`Core Subdomain`), và giữ thiết kế đơn giản tối đa ở các miền hỗ trợ (`Supporting/Generic Subdomains`).
+</details>

@@ -1,0 +1,10 @@
+{
+  "title": "Chương 15: Event-Driven Architecture",
+  "pages": [
+    "index",
+    "01-eda-foundations",
+    "02-types-of-events",
+    "03-eda-design-heuristics",
+    "04-tom-tat"
+  ]
+}

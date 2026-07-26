@@ -1,0 +1,50 @@
+---
+title: "Mở đầu & Tổng quan Chương 7: Mô Hình Hóa Chiều Thời Gian"
+description: "Giới thiệu về Event Sourcing và cách đưa chiều thời gian vào mô hình domain để quản lý lịch sử biến đổi trạng thái."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt bài học" type="info">
+  **Chương 7** bổ sung một chiều không gian mới vào thiết kế hệ thống: **Chiều Thời Gian (Dimension of Time)**. Chúng ta sẽ tìm hiểu mẫu thiết kế **Event-Sourced Domain Model**, nơi trạng thái của ứng dụng không được lưu trữ dưới dạng các bản ghi ghi đè (State-based), mà là một chuỗi lịch sử các sự kiện bất biến (Event-sourced).
+</Callout>
+
+## I. Fred Brooks & Triết Lý Lưu Trữ Dữ Liệu
+Trong tác phẩm kinh điển *The Mythical Man-Month*, Fred Brooks từng viết:
+> *"Show me your flowchart and conceal your tables, and I shall continue to be mystified. Show me your tables, and I won’t usually need your flowchart; it’ll be obvious."*  
+> *(Hãy cho tôi xem sơ đồ thuật toán của bạn và giấu đi các bảng dữ liệu, tôi sẽ tiếp tục bị hoang mang. Nhưng hãy cho tôi xem các bảng dữ liệu của bạn, tôi thường sẽ không cần xem sơ đồ thuật toán nữa; mọi thứ sẽ rõ như ban ngày).*
+Tuy nhiên, trong các cơ sở dữ liệu dựa trên trạng thái truyền thống (**State-based Model**), dữ liệu chỉ phản ánh **trạng thái hiện tại tại thời điểm `t`**. Toàn bộ câu chuyện về việc thực thể đã trải qua hành trình như thế nào để đến được trạng thái đó hoàn toàn bị xóa đè (overwrite).
+---
+## II. State-Based Model vs Event-Sourced Model
+Hãy so sánh hai cách tiếp cận mô hình hóa thông qua ví dụ quản lý Lead bán hàng (Telemarketing Lead):
+```
+1. State-Based Model (Mô hình dựa trên trạng thái):
+┌────┬─────────────┬──────────────┬──────────────┬──────────────────┐
+│ Id │ First Name  │ Last Name    │ Status       │ UpdatedAt        │
+├────┼─────────────┼──────────────┼──────────────┼──────────────────┤
+│ 12 │ Casey       │ David        │ CONVERTED    │ 2020-05-20 10:00 │
+└────┴─────────────┴──────────────┴──────────────┴──────────────────┘
+=> Chỉ biết Lead 12 hiện tại đã CONVERTED. Không hề biết đã gọi bao nhiêu cuộc điện thoại, 
+   có từng bị thất bại hay hủy đơn trước đó hay không!
+```
+```
+2. Event-Sourced Model (Mô hình dựa trên chuỗi sự kiện):
+[t1] LeadInitialized     : { LeadId: 12, Name: "Casey David", Phone: "555-2951" }
+[t2] Contacted           : { LeadId: 12, AgentId: 5 }
+[t3] FollowupSet         : { LeadId: 12, NextCall: "2020-05-22" }
+[t4] OrderSubmitted      : { LeadId: 12, OrderId: "ORD-99" }
+[t5] PaymentConfirmed    : { LeadId: 12, Amount: $500 } => CONVERTED
+=> Lưu giữ trọn vẹn 100% lịch sử hành trình theo chiều thời gian!
+```
+```mermaid
+graph LR
+    SubGraph1[State-Based Model] -->|Overwrite State| DB1[(Current State Table)]
+    SubGraph2[Event-Sourced Model] -->|Append Only Events| DB2[(Event Store)]
+    DB2 -->|Replay Events| State[Aggregate State at Time T]
+```
+---
+## III. Cấu Trúc Nội Dung Chương 7
+Chương 7 sẽ hướng dẫn chi tiết cách triển khai **Event Sourcing** kết hợp với **Domain Model**:
+- **Bài 01: Event-Sourced Domain Model Pattern** — Nguyên lý Replay sự kiện để tái dựng trạng thái Aggregate và mã nguồn triển khai mẫu.
+- **Bài 02: Các Khối Dựng Event Sourcing** — Tìm hiểu `Event Store`, cơ chế chiếu dữ liệu `Projections`, tối ưu hiệu năng bằng `Snapshotting`, và tuân thủ GDPR bằng `Cryptographic Shredding`.
+- **Bài 03: Ưu Điểm, Nhược Điểm & FAQ** — Khả năng du hành thời gian (Time Traveling), Kiểm toán (Audit Log), các câu hỏi về hiệu năng và scaling.
+- **Bài 04: Tóm Tắt & Bài Tập** — Tổng kết tư duy Senior Dev và lời giải chi tiết cho các câu hỏi củng cố.

@@ -1,0 +1,94 @@
+---
+title: "15.4. Tóm Tắt & Bài Tập Tự Luyện Chương 15"
+description: "Tổng hợp kiến thức cốt lõi về Kiến trúc Hướng sự kiện (EDA) và đáp án chi tiết các bài tập rèn luyện tư duy thiết kế hệ thống phân tán."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tổng quan bài học" type="info">
+  **15.4. Tóm Tắt & Bài Tập** — Bài học này hệ thống hóa toàn bộ các kiến thức trọng tâm của Chương 15: Event-Driven Architecture, đồng thời cung cấp các bài tập thực hành trắc nghiệm và câu hỏi tư duy có phân tích đáp án chi tiết giúp bạn củng cố năng lực thiết kế kiến trúc phân tán.
+</Callout>
+
+## I. Tóm Tắt Lý Thuyết Cốt Lõi
+1. **Khái niệm EDA**: Kiến trúc Hướng sự kiện (EDA) là phong cách giao tiếp bất đồng bộ giữa các thành phần phân tán thông qua việc trao đổi các Event Messages.
+2. **EDA vs Event Sourcing**:
+   - **EDA** giải quyết bài toán giao tiếp *giữa* các Bounded Contexts.
+   - **Event Sourcing** giải quyết bài toán lưu trữ trạng thái *nội bộ* bên trong 1 Bounded Context.
+3. **Message vs Event vs Command**:
+   - **Message**: Khung chứa dữ liệu tổng quát.
+   - **Event**: Sự thật đã xảy ra trong quá khứ (`OrderPlaced`), không thể thay đổi, cơ chế Pub/Sub.
+   - **Command**: Yêu cầu thao tác trong tương lai (`SubmitOrder`), có thể bị từ chối, cơ chế Point-to-Point.
+4. **Ba Mô Hình Event**:
+   - **Event Notification**: Payload siêu nhẹ, yêu cầu Subscriber gọi ngược lại (callback) để lấy dữ liệu.
+   - **Event-Carried State Transfer (ECST)**: Payload chứa full snapshot trạng thái, giúp Subscriber tự chủ tuyệt đối (High Autonomy), không cần callback.
+   - **Domain Event**: Diễn tả chính xác mốc nghiệp vụ trong Ubiquitous Language kèm bối cảnh dữ liệu phù hợp.
+5. **Ba Dạng Coupling Cần Tránh**:
+   - **Temporal Coupling**: Bắt buộc Subscriber phải online và xử lý đồng bộ theo thời gian.
+   - **Functional Coupling**: Logic Subscriber bị phụ thuộc trực tiếp vào luồng xử lý nội bộ của Publisher.
+   - **Implementation Coupling**: Event Schema rò rỉ cấu trúc DB/ORM nội bộ của Publisher.
+6. **Các Quy Tắc Kinh Nghiệm (Design Heuristics)**:
+   - **Assume the worst**: Luôn thiết kế Idempotent Consumer và áp dụng Outbox Pattern để chống rớt/trùng Event.
+   - **Public vs Private Events**: Tách biệt Event dùng nội bộ Bounded Context và Event Published ra ngoài (Published Language).
+   - **Consistency Requirements**: Giữ Strong Consistency cho Aggregate nội bộ, áp dụng Eventual Consistency cho giao tiếp giữa các Bounded Contexts.
+---
+## II. Bài Tập Tự Luyện & Đáp Án Chi Tiết
+<details open>
+<summary><b>❓ Câu hỏi 1: Phân biệt EDA và Event Sourcing (Trắc nghiệm)</b></summary>
+
+**Phát biểu nào sau đây là DÚNG?**
+- A. Event-driven architecture định nghĩa các event dùng để giao tiếp qua lại ranh giới giữa các thành phần hệ thống.
+- B. Event sourcing định nghĩa các event dùng để giao tiếp qua lại ranh giới giữa các thành phần hệ thống.
+- C. Event-driven architecture và Event sourcing là hai tên gọi khác nhau của cùng một pattern.
+- D. Event-driven architecture và Event sourcing là hai pattern khác nhau nhưng đều dựa trên nền tảng event.
+<details>
+<summary><b>💡 Xem đáp án & phân tích chi tiết</b></summary>
+
+**Đáp án đúng**: **A** và **D**.
+**Phân tích chuyên sâu**:
+- **Phát biểu A đúng**: EDA tập trung vào việc định nghĩa các Event dùng cho giao tiếp tích hợp giữa các Bounded Contexts / Microservices phân tán.
+- **Phát biểu B sai**: Event Sourcing chỉ định nghĩa các Event phục vụ lưu trữ trạng thái nội bộ của Aggregate trong 1 service, không thiết kế để phát hành ra ngoài làm hợp đồng tích hợp.
+- **Phát biểu C sai**: EDA (giao tiếp mạng bất đồng bộ) và Event Sourcing (persistence pattern) là hai khái niệm hoàn toàn khác biệt.
+- **Phát biểu D đúng**: Cả hai đều lấy Event làm đơn vị thông tin cốt lõi nhưng ứng dụng ở hai phạm vi khác nhau.
+</details>
+
+</details>
+---
+<details open>
+<summary><b>❓ Câu hỏi 2: Mô hình Event tối ưu cho đồng bộ trạng thái (Trắc nghiệm)</b></summary>
+
+**Loại Event nào phù hợp nhất cho việc đồng bộ và truyền tải sự thay đổi trạng thái mà phía nhận không cần gọi ngược lại API của phía phát?**
+- A. Event notification
+- B. Event-carried state transfer (ECST)
+- C. Domain event
+- D. Command
+<details>
+<summary><b>💡 Xem đáp án & phân tích chi tiết</b></summary>
+
+**Đáp án đúng**: **B. Event-carried state transfer (ECST)**.
+**Phân tích chuyên sâu**:
+- **ECST** chứa đầy đủ snapshot dữ liệu trạng thái vừa thay đổi. Điều này giúp Subscriber tự cập nhật vào cơ sở dữ liệu cục bộ của mình mà **không bao giờ phải thực hiện cuộc gọi API callback đồng bộ** về Publisher.
+- **Event notification (A)** chỉ chứa ID ngắn gọn, bắt buộc Subscriber phải gọi callback ngược lại Publisher -> Không tối ưu cho việc truyền tải trạng thái độc lập.
+- **Domain event (C)** chứa thông tin bối cảnh nghiệp vụ nhưng không cố gắng gói toàn bộ dữ liệu trạng thái để làm cache như ECST.
+- **Command (D)** là yêu cầu thực hiện hành động, không phải loại Event.
+</details>
+
+</details>
+---
+<details open>
+<summary><b>❓ Câu hỏi 3: Phân tích tình huống tái cấu trúc hệ thống (Tự luận Senior Architect)</b></summary>
+
+**Tình huống**: Bạn tiếp quản một hệ thống Microservices trong đó `OrderService` bắn sự kiện `OrderCreated` (chỉ chứa `orderId`). Ngay khi nhận được `OrderCreated`, `ShippingService` và `BillingService` đồng loạt gọi lại HTTP GET API `/orders/{id}` của `OrderService` để lấy thông tin chi tiết. Khi lượng đơn hàng tăng cao, `OrderService` bị crash liên tục do quá tải API. Bạn sẽ tái cấu trúc kiến trúc này như thế nào?
+<details>
+<summary><b>💡 Xem giải pháp Senior Architect</b></summary>
+
+**Phân tích vấn đề**:
+Hệ thống đang bị mắc lỗi **Temporal Coupling** và cạm bẫy **Thundering Herd Problem** do sử dụng mô hình `Event Notification`.
+**Các bước tái cấu trúc**:
+1. **Chuyển đổi Event sang mô hình ECST hoặc Domain Event bổ sung đủ payload**:
+   - Nâng cấp sự kiện thành `OrderPlacedEvent` có chứa đầy đủ danh sách món hàng, giá tiền, địa chỉ giao hàng (`shippingAddress`), mã khách hàng (`customerId`).
+2. **Loại bỏ hoàn toàn cuộc gọi Synchronous Callback**:
+   - `ShippingService` và `BillingService` nhận `OrderPlacedEvent` và đọc trực tiếp thông tin từ payload event để thực hiện nghiệp vụ của mình (tạo vận đơn, tạo hóa đơn) mà không gọi HTTP GET quay lại `OrderService` nữa.
+3. **Áp dụng Outbox Pattern tại OrderService**:
+   - Đảm bảo việc lưu Order vào Database và phát hành `OrderPlacedEvent` xảy ra nguyên tử (Atomic) trong 1 transaction để tránh mất Event.
+</details>
+
+</details>

@@ -1,0 +1,104 @@
+---
+title: "Repository Pattern, Domain Services và Quản Lý Độ Phức Tạp"
+description: "Phân tích Repository Pattern trừu tượng hóa cơ chế lưu trữ, Domain Service phối hợp liên-Aggregate và cách quản lý độ phức tạp hệ thống."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt bài học" type="info">
+  Bài học này tìm hiểu hai thành phần quan trọng hoàn thiện bức tranh Tactical DDD: **Repository Pattern** giúp cô lập Domain Model khỏi hạ tầng cơ sở dữ liệu, và **Domain Service** đảm nhận các logic nghiệp vụ không thuộc về một Aggregate đơn lẻ.
+</Callout>
+
+## I. Repository Pattern Trong DDD
+### 1. Khái Niệm & Vai Trò
+**Repository** là mẫu thiết kế cung cấp một giao diện trừu tượng mô phỏng một tập hợp các đối tượng trong bộ nhớ (In-memory Collection). 
+Nó chịu trách nhiệm:
+- Nạp (Load) một Aggregate Root hoàn chỉnh từ cơ sở dữ liệu lên bộ nhớ.
+- Lưu (Save) hoặc cập nhật các thay đổi của Aggregate Root vào cơ sở dữ liệu.
+```mermaid
+graph LR
+    AppService[Application Service] -->|1. FindById / Save| RepoInterface[<<Interface>>\n ITicketRepository]
+    RepoInterface <|.. RepoImpl[TicketSqlRepository]
+    RepoImpl -->|SQL / ORM| DB[(Database)]
+    RepoImpl -->|Reconstitute| Aggregate[Ticket Aggregate Root]
+```
+---
+### 2. Quy Tắc Vàng Của Senior Dev Về Repository
+1. **Chỉ dành cho Aggregate Root:** Chỉ có **Aggregate Root** mới có Repository riêng! Tuyệt đối không tạo `MessageRepository` hay `EscalationRepository` cho các Entity/Value Object nằm bên trong `Ticket` Aggregate.
+2. **Không rò rỉ SQL / Persistence logic:** Interface của Repository phải nằm ở lớp Domain (`Domain Layer`), còn triển khai chi tiết (`SqlRepository`, `MongoRepository`) nằm ở lớp Hạ tầng (`Infrastructure Layer`) theo nguyên lý Dependency Inversion.
+<details>
+<summary><b>💻 Ví dụ code: Interface và Sử dụng Repository</b></summary>
+
+```csharp
+// Định nghĩa tại Domain Layer
+public interface ITicketRepository
+{
+    Ticket FindById(TicketId id);
+    void Save(Ticket ticket);
+}
+// Application Service điều phối Use Case
+public class EscalateTicketCommandHandler
+{
+    private readonly ITicketRepository _ticketRepository;
+    private readonly IUnitOfWork _unitOfWork;
+    public EscalateTicketCommandHandler(ITicketRepository ticketRepository, IUnitOfWork unitOfWork)
+    {
+        _ticketRepository = ticketRepository;
+        _unitOfWork = unitOfWork;
+    }
+    public void Handle(EscalateTicketCommand command)
+    {
+        var ticket = _ticketRepository.FindById(command.TicketId);
+        ticket.Escalate(command.RequestedBy, command.Reason);
+        _ticketRepository.Save(ticket);
+        _unitOfWork.Commit(); // Commit transaction
+    }
+}
+```
+</details>
+
+---
+## II. Domain Services (Dịch Vụ Miền)
+### 1. Khi Nào Cần Đến Domain Service?
+Đôi khi bạn sẽ gặp phải các quy tắc nghiệp vụ mà:
+- Không tự nhiên thuộc về bất kỳ một Aggregate hay Value Object nào.
+- Hoặc liên quan đến việc phối hợp xử lý giữa nhiều Aggregate khác nhau.
+Lúc này, DDD đề xuất sử dụng **Domain Service** — một đối tượng **Stateless (không trạng thái)** chứa đựng logic nghiệp vụ miền.
+---
+### 2. Ví Dụ Cài Đặt Domain Service
+<details>
+<summary><b>💻 Ví dụ code: Service tính toán thời hạn phản hồi SLA của Agent</b></summary>
+
+```csharp
+public class ResponseTimeFrameCalculationService
+{
+    private readonly IDepartmentRepository _departmentRepository;
+    public ResponseTimeFrameCalculationService(IDepartmentRepository departmentRepository)
+    {
+        _departmentRepository = departmentRepository;
+    }
+    public DateTime CalculateAgentResponseDeadline(
+        UserId agentId, Priority priority, bool isEscalated, DateTime startTime)
+    {
+        var policy = _departmentRepository.GetDepartmentPolicy(agentId);
+        var maxProcTime = policy.GetMaxResponseTimeFor(priority);
+        if (isEscalated)
+        {
+            // Giảm 33% thời gian hạn định theo quy tắc nghiệp vụ khi bị Escalate
+            maxProcTime = TimeSpan.FromTicks((long)(maxProcTime.Ticks * 0.67));
+        }
+        var shifts = _departmentRepository.GetUpcomingShifts(
+            agentId, startTime, startTime.Add(maxProcTime));
+        return CalculateTargetTime(maxProcTime, shifts);
+    }
+}
+```
+</details>
+
+---
+## III. Quản Lý Độ Phức Tạp Hệ Thống (Managing Complexity)
+Độ phức tạp của hệ thống phần mềm gồm hai loại:
+1. **Essential Complexity (Độ phức tạp thiết yếu):** Bản chất các quy tắc nghiệp vụ của bài toán kinh doanh. Không thể xóa bỏ loại độ phức tạp này.
+2. **Accidental Complexity (Độ phức tạp vô tình):** Sự phức tạp do con người tạo ra do chọn sai công cụ, thiếu cấu trúc hoặc code lộn xộn.
+Bằng cách áp dụng **Domain Model Pattern** cùng các khối dựng Tactical DDD:
+- Chúng ta cô lập được **Essential Complexity** vào đúng ranh giới của Domain Layer.
+- Loại bỏ **Accidental Complexity** bằng cách tách rời mã nguồn nghiệp vụ khỏi các chi tiết kỹ thuật hạ tầng (Database, Framework, UI).

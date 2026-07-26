@@ -1,0 +1,85 @@
+---
+title: "Các Khối Dựng Cốt Lõi Của Event Sourcing"
+description: "Phân tích Event Store, Projections, giải pháp tối ưu bằng Snapshots và kỹ thuật Forgettable Payload tuân thủ GDPR."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt bài học" type="info">
+  Hệ sinh thái **Event Sourcing** không chỉ có Event Stream. Để đáp ứng hiệu năng thực tế và các yêu cầu tuân thủ pháp lý, nó đòi hỏi các khối dựng quan trọng: **Event Store**, **Projections** (Chiếu dữ liệu), **Snapshots** (Ảnh chụp trạng thái) và **Forgettable Payload** (Mã hóa để xóa dữ liệu).
+</Callout>
+
+## I. Event Store (Kho Lưu Trữ Sự Kiện)
+**Event Store** là cơ sở dữ liệu chuyên biệt chỉ cho phép chèn thêm dữ liệu (**Append-Only Database**). Dữ liệu đã ghi vào Event Store là bất biến (Immutable), tuyệt đối không thể chỉnh sửa (`UPDATE`) hoặc xóa (`DELETE`).
+Interface căn bản của một Event Store:
+```csharp
+public interface IEventStore
+{
+    // Lấy toàn bộ danh sách sự kiện của một Aggregate Instance theo ID
+    IEnumerable<IDomainEvent> Fetch(Guid instanceId);
+    // Ghi thêm các sự kiện mới vào stream, hỗ trợ Optimistic Concurrency Control
+    void Append(Guid instanceId, IEnumerable<IDomainEvent> newEvents, int expectedVersion);
+}
+```
+---
+## II. Projections (Chiếu Mô Hình Dữ Liệu)
+Vì **Event Store** chỉ tối ưu cho việc truy vấn sự kiện theo `AggregateId`, nên các yêu cầu tìm kiếm phức tạp (ví dụ: *"Tìm danh sách Ticket theo số điện thoại khách hàng"*) nếu quét toàn bộ Event Store sẽ cực kỳ chậm.
+**Projection** là quá trình chuyển đổi chuỗi các sự kiện thành các mô hình đọc (Read Models) riêng biệt phục vụ truy vấn.
+```mermaid
+graph TD
+    ES[Event Store Stream] -->|Publish Events| Engine[Projection Engine]
+    Engine -->|Project to| ReadDB1[(Search Projection DB - Elasticsearch)]
+    Engine -->|Project to| ReadDB2[(Analytics Projection DB - Data Warehouse)]
+    Engine -->|Project to| ReadDB3[(Relational Read DB - SQL View)]
+```
+<details>
+<summary><b>💻 Ví dụ code: Projection chuyển đổi Event stream thành Read Model tìm kiếm</b></summary>
+
+```csharp
+public class LeadSearchModelProjection
+{
+    public Guid LeadId { get; private set; }
+    public string FullName { get; private set; }
+    public string PhoneNumber { get; private set; }
+    public int Version { get; private set; }
+    public void Apply(LeadInitializedEvent @event)
+    {
+        LeadId = @event.LeadId;
+        FullName = $"{@event.FirstName} {@event.LastName}";
+        PhoneNumber = @event.PhoneNumber;
+        Version = 0;
+    }
+    public void Apply(ContactDetailsChangedEvent @event)
+    {
+        PhoneNumber = @event.NewPhoneNumber;
+        Version++;
+    }
+}
+```
+</details>
+
+---
+## III. Snapshots (Ảnh Chụp Trạng Thái)
+Nếu một Aggregate (ví dụ: `Account` hoặc `Ticket`) tồn tại hàng chục ngàn sự kiện sau nhiều năm hoạt động, việc nạp và replay từ `Event 1` đến `Event 10.000` mỗi khi xử lý request sẽ làm suy giảm hiệu năng nghiêm trọng.
+**Snapshot** là bản chụp lại trạng thái của Aggregate tại một mốc phiên bản nhất định (ví dụ: sau mỗi 100 sự kiện).
+```text
+Event Stream: [E1] -> [E2] ... -> [E100] -> Snapshot (v100) -> [E101] -> [E102]
+                                                   │
+                                      Khi nạp Aggregate:
+                    Đọc Snapshot (v100) + Replay chỉ E101 & E102!
+```
+---
+## IV. Xóa Dữ Liệu & GDPR: Forgettable Payload Pattern
+Một thắc mắc lớn đối với Event Sourcing: *Nếu Event Store là Append-Only không thể xóa, làm thế nào để đáp ứng quy định GDPR ("Right to be Forgotten" - Quyền được xóa thông tin cá nhân)?*
+Giải pháp của Senior Architect chính là **Forgettable Payload Pattern (Cryptographic Shredding)**:
+```mermaid
+graph LR
+    Payload[Nhập dữ liệu PII: Tên, Email, Số ĐT] -->|Mã hóa bằng UserKey K1| EncryptedPayload[Event Payload đã mã hóa]
+    EncryptedPayload -->|Lưu vào| EventStore[(Append-Only Event Store)]
+    KeyManager[Key Management Service] -->|Lưu Khóa K1| Keys[(Encryption Keys)]
+    subgraph GDPR Delete Operation
+        Request[Yêu cầu xóa dữ liệu User] -->|XÓA KHÓA K1| Keys
+    end
+```
+- Thông tin cá nhân nhạy cảm (PII) được mã hóa bằng một khóa mã hóa (Encryption Key `K1`) riêng cho người dùng đó trước khi ghi vào Event Store.
+- Khi người dùng yêu cầu xóa tài khoản theo GDPR, hệ thống **chỉ cần xóa bỏ Encryption Key `K1`** khỏi Key Management Service.
+- Toàn bộ dữ liệu trong Event Store vẫn được giữ nguyên tính vẹn toàn kiến trúc, nhưng các payload PII bị mã hóa vĩnh viễn trở thành chuỗi ký tự ngẫu nhiên không bao giờ có thể giải mã được nữa.

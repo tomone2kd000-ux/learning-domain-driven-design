@@ -1,0 +1,24 @@
+{
+  "title": "Learning Domain-Driven Design",
+  "pages": [
+    "index",
+    "chuong-01-analyzing-business-domains",
+    "chuong-02-discovering-domain-knowledge",
+    "chuong-03-managing-domain-complexity",
+    "chuong-04-integrating-bounded-contexts",
+    "chuong-05-implementing-simple-business-logic",
+    "chuong-06-tackling-complex-business-logic",
+    "chuong-07-modeling-the-dimension-of-time",
+    "chuong-08-architectural-patterns",
+    "chuong-09-communication-patterns",
+    "chuong-10-design-heuristics",
+    "chuong-11-evolving-design-decisions",
+    "chuong-12-eventstorming",
+    "chuong-13-ddd-in-the-real-world",
+    "chuong-14-microservices",
+    "chuong-15-event-driven-architecture",
+    "chuong-16-data-mesh",
+    "phu-luc-a-case-study",
+    "phu-luc-b-answers"
+  ]
+}

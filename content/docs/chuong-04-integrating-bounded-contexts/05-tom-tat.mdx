@@ -1,0 +1,66 @@
+---
+title: "05. Tóm tắt & Bài tập Chương 4"
+description: "Tổng kết toàn bộ kiến thức về Tích hợp Bounded Context và các bài tập tình huống thực tế."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt chương" type="info">
+  Chương 4 hoàn thiện phần **Strategic Design** bằng việc cung cấp các mẫu hình tích hợp chiến lược giữa các Bounded Context. Việc lựa chọn pattern phụ thuộc trực tiếp vào mối quan hệ giữa các đội ngũ phát triển và sự phân bổ cán cân quyền lực trong tổ chức.
+</Callout>
+
+## I. Tóm Tắt Ma Trận Các Mẫu Hình Tích Hợp
+```
+                                  MẪU HÌNH TÍCH HỢP
+                                           │
+         ┌────────────────────────────────┼────────────────────────────────┐
+         ▼                                ▼                                ▼
+    COOPERATION                  CUSTOMER-SUPPLIER                   SEPARATE WAYS
+ (Hợp tác bình đẳng)          (Lệch cán cân quyền lực)          (Không tích hợp / Cắt đứt)
+ - Partnership                - Conformist (Downstream tuân thủ) - Nhân bản code / data độc lập
+ - Shared Kernel              - ACL (Lớp dịch chống ô nhiễm)     - Ưu tiên tốc độ time-to-market
+                              - OHS (Upstream Published API)
+```
+1. **Context Map**: Sơ đồ trực quan hóa toàn bộ Bounded Context và các mối quan hệ tích hợp trong dự án.
+2. **Partnership**: Hai team phối hợp 2 chiều ad-hoc, cùng chịu trách nhiệm về giao thức tích hợp.
+3. **Shared Kernel**: Dùng chung một phần nhỏ của mô hình code/DB. Cần CI pipeline chạy tự động integration test cho tất cả các bên.
+4. **Conformist**: Downstream chấp nhận tuân thủ hoàn toàn mô hình của Upstream.
+5. **Anti-Corruption Layer (ACL)**: Downstream tự viết lớp phiên dịch để bảo vệ mô hình sạch sẽ của mình.
+6. **Open-Host Service (OHS)**: Upstream công bố một Published Language (OpenAPI, JSON Schema) độc lập với mã nguồn nội bộ.
+7. **Separate Ways**: Cắt đứt tích hợp khi chi phí giao tiếp và tích hợp lớn hơn chi phí tự nhân bản.
+---
+## II. Bài Tập Củng Cố (Exercises)
+<details>
+<summary><b>❓ Câu 1: Phân biệt vị trí của ACL và OHS</b></summary>
+
+**Câu hỏi**: Điểm khác biệt về vị trí triển khai giữa Anti-Corruption Layer (ACL) và Open-Host Service (OHS) là gì?
+- A. ACL do bên Upstream viết, OHS do bên Downstream viết.
+- B. ACL do bên Downstream viết để bảo vệ mô hình nội bộ của mình; OHS do bên Upstream viết để cung cấp giao diện công khai ổn định cho nhiều Downstream.
+- C. Cả hai pattern đều bắt buộc phải đặt trên API Gateway của bên thứ ba.
+- D. Không có sự khác biệt nào.
+**Đáp án đúng**: **B**. ACL thuộc về trách nhiệm của Downstream consumer, trong khi OHS thuộc về trách nhiệm của Upstream provider.
+</details>
+
+<details>
+<summary><b>❓ Câu 2: Khi nào nên sử dụng Mẫu hình Conformist?</b></summary>
+
+**Câu hỏi**: Trong trường hợp nào bên Downstream nên chọn mẫu hình Conformist?
+- A. Khi mô hình của Upstream đã rất chuẩn mực và phù hợp hoàn hảo với nhu cầu của Downstream.
+- B. Khi bên Downstream muốn hoàn toàn độc lập và không phụ thuộc vào Upstream.
+- C. Khi hai team muốn dùng chung một bảng cơ sở dữ liệu.
+- D. Khi Upstream đồng ý sửa API theo mọi yêu cầu của Downstream.
+**Đáp án đúng**: **A**. Nếu mô hình Upstream đã đủ tốt và đáp ứng đúng bài toán của Downstream, việc tuân thủ (Conformist) sẽ giúp tiết kiệm công sức xây dựng lớp phiên dịch ACL.
+</details>
+
+<details>
+<summary><b>❓ Câu 3: Tình huống tích hợp Case Study WolfDesk</b></summary>
+
+**Tình huống**: Xét hệ thống Helpdesk **WolfDesk**:
+1. WolfDesk cần tích hợp với **Google / Microsoft OAuth2** để xác thực người dùng.
+2. WolfDesk cần tích hợp với dịch vụ gửi email **SendGrid API**.
+3. Team `Core Helpdesk` và Team `Reporting & Analytics` nằm trong cùng một văn phòng, có mối quan hệ thân thiết và giao tiếp hàng ngày rất tốt.
+**Yêu cầu**: Hãy lựa chọn Pattern tích hợp phù hợp cho từng mối quan hệ trên.
+**Giải pháp đề xuất**:
+1. **Google/Microsoft OAuth2 -> WolfDesk**: Mẫu hình **Conformist** (WolfDesk tuân thủ chuẩn OAuth2/OpenID Connect do Google/Microsoft ban hành).
+2. **SendGrid API -> WolfDesk**: Mẫu hình **Anti-Corruption Layer (ACL)** hoặc **Open-Host Service (OHS)** của SendGrid. WolfDesk viết một `NotificationAdapter` (ACL) để bọc SendGrid SDK, giúp WolfDesk có thể dễ dàng đổi sang Mailgun hay AWS SES trong tương lai mà không làm hư hỏng code nghiệp vụ nội bộ.
+3. **Core Helpdesk ⟷ Reporting & Analytics**: Mẫu hình **Partnership** (giao tiếp chặt chẽ ad-hoc) hoặc **Open-Host Service** (Core công bố Domain Events cho Reporting tiêu thụ).
+</details>

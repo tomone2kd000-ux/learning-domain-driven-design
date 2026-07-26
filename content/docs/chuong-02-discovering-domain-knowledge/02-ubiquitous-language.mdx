@@ -1,0 +1,84 @@
+---
+title: "02. Ngôn ngữ Thống nhất (Ubiquitous Language)"
+description: "Bản chất của Ubiquitous Language - thực hành cốt lõi trong DDD giúp thống nhất tiếng nói giữa kỹ thuật và kinh doanh."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Điểm cốt lõi" type="info">
+  **Ubiquitous Language** (Ngôn ngữ Thống nhất / Ngôn ngữ Chung) là ngôn ngữ được đồng thống nhất và sử dụng bởi tất cả các bên liên quan (Domain Experts, Developers, Product Owners, Designers, QAs). Ngôn ngữ này xuất phát hoàn toàn từ **khái niệm nghiệp vụ (Business Terms)** và tuyệt đối loại bỏ các thuật ngữ chuyên ngành kỹ thuật (Technical Jargon).
+</Callout>
+
+## I. Ubiquitous Language là gì?
+Trong một dự án áp dụng DDD, **Ubiquitous Language** là ngôn ngữ bắt buộc phải hiện diện **ở tất cả mọi nơi**:
+- Trong các cuộc họp và thảo luận hàng ngày.
+- Trong tài liệu yêu cầu và kịch bản kiểm thử (Acceptance Criteria / BDD).
+- Trong mã nguồn (tên Class, Method, Variable, Database Schema).
+```
+                      +----------------------------------+
+                      |       UBIQUITOUS LANGUAGE        |
+                      +----------------------------------+
+                                       |
+    +------------------+---------------+---------------+------------------+
+    |                  |                               |                  |
+    v                  v                               v                  v
+[Cuộc họp &        [Tài liệu &                     [Mã nguồn &         [Kịch bản
+ Thảo luận]         Design Docs]                    Class Names]        Kiểm thử]
+```
+---
+## II. Các Nguyên Tắc Cốt Lõi của Ubiquitous Language
+### 1. Ngôn ngữ của Nghiệp vụ (Language of the Business)
+Ubiquitous Language phải dựa trên mô hình tư duy và thuật ngữ của Domain Expert. 
+- **ĐÚNG (Ngôn ngữ nghiệp vụ)**: "Một *Campaign* chỉ được phép phát hành (*Publish*) khi có ít nhất một *Placement* đang kích hoạt (*Active*)."
+- **SAI (Chứa Technical Jargon)**: "Khi người dùng bấm Submit, Controller sẽ gọi `CampaignService` để kiểm tra field `placement_status` trong cơ sở dữ liệu MySQL."
+Không bao giờ yêu cầu Domain Expert phải học các khái niệm kỹ thuật như `Singleton`, `Abstract Factory`, `Kafka Topic` hay `Foreign Key`!
+### 2. Loại bỏ Từ Đa Nghĩa (Ambiguity) và Từ Đồng Nghĩa (Synonyms)
+Để đảm bảo giao tiếp chính xác tuyệt đối, Ubiquitous Language đòi hỏi thiết lập mối quan hệ **1-1** giữa khái niệm và thuật ngữ:
+```
+❌ KHÔNG TỐT (Từ đồng nghĩa):
+   "Customer", "User", "Account", "Client" -> Cùng chỉ một đối tượng mua hàng.
+   => Gây bối rối: Liệu "User" có khác "Customer" không?
+❌ KHÔNG TỐT (Từ đa nghĩa):
+   "Policy" -> Lúc chỉ Điều khoản hợp đồng bảo hiểm, lúc chỉ Chính sách giảm giá.
+✅ ĐÚNG NGHĨA DDD:
+   Mỗi thuật ngữ chỉ có MỘT nghĩa duy nhất và MỘT khái niệm chỉ dùng MỘT thuật ngữ duy nhất trong Bounded Context đó.
+```
+---
+## III. Ví Dụ Thực Tế: Hệ Thống Quản Lý Chiến Dịch Quảng Cáo
+Hãy so sánh hai cách phát biểu một quy tắc nghiệp vụ trong hệ thống Ad-Tech:
+### Cách phát biểu truyền thống (Chưa có Ubiquitous Language):
+> *"Khi user nhấn Save trên Form Ad, backend lưu một record vào table `tbl_creatives`. Nếu `status_id` = 1 và `is_deleted` = false, worker sẽ đẩy message vào Queue để render HTML."*
+### Cách phát biểu chuẩn Ubiquitous Language:
+> *"Một **Advertising Campaign** bao gồm nhiều **Creative Material**. Khi nhà quảng cáo **Approve** một **Creative**, hệ thống sẽ phân bổ nó đến các **Placement** đáp ứng tiêu chuẩn hiển thị."*
+Ở cách thứ hai, cả Developer và Domain Expert đều hiểu chính xác logic nghiệp vụ đang diễn ra. Khi đưa vào code, ta có các class: `AdvertisingCampaign`, `CreativeMaterial`, `Placement` và phương thức `approve()`.
+<details>
+<summary><b>🔍 Ví dụ Code: Thể hiện Ubiquitous Language trong Java / C#</b></summary>
+
+So sánh cách viết mã nguồn:
+```csharp
+// ❌ SAI: Code theo tư duy CRUD kỹ thuật thuần túy (Thiếu Ubiquitous Language)
+public class CampaignService 
+{
+    public void UpdateStatus(int campaignId, int newStatus) 
+    {
+        var entity = _db.Campaigns.Find(campaignId);
+        entity.Status = newStatus;
+        entity.UpdatedAt = DateTime.UtcNow;
+        _db.SaveChanges();
+    }
+}
+// ✅ ĐÚNG: Code thể hiện rõ Ubiquitous Language & Ý đồ Nghiệp vụ (Business Intention)
+public class AdvertisingCampaign 
+{
+    public void Publish(Placement placement) 
+    {
+        if (!placement.IsActive) 
+        {
+            throw new InactivePlacementException("Cannot publish campaign to an inactive placement.");
+        }
+        this.Status = CampaignStatus.Published;
+        this.PublishedAt = DateTime.UtcNow;
+    }
+}
+```
+Ở ví dụ đúng, tên phương thức `Publish()` và ngoại lệ `InactivePlacementException` phản ánh đúng 100% ngôn ngữ nghiệp vụ mà Domain Expert sử dụng.
+</details>

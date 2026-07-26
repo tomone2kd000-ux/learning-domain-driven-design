@@ -1,0 +1,10 @@
+{
+  "title": "Chương 3: Managing Domain Complexity",
+  "pages": [
+    "index",
+    "01-what-is-a-bounded-context",
+    "02-subdomains-vs-bounded-contexts",
+    "03-boundaries-and-models",
+    "04-tom-tat"
+  ]
+}

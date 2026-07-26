@@ -1,0 +1,69 @@
+---
+title: "9.4. Tóm tắt & Bài tập ôn tập Chương 9"
+description: "Tổng kết toàn bộ các Communication Patterns trong DDD: Model-Translated Events, Outbox Pattern, Saga, Process Manager và bài tập củng cố."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt chương" type="info">
+  Chương 9 đã trang bị cho bạn các mẫu giao tiếp cốt lõi (`Communication Patterns`) giúp kết nối các `Bounded Context` một cách an toàn, tin cậy và linh hoạt. Việc làm chủ sự khác biệt giữa Domain/Integration Events, Outbox Pattern và Sagas/Process Managers là nền tảng để xây dựng hệ thống Phân tán / Microservices thành công.
+</Callout>
+
+## I. Bảng So Sánh Các Mẫu Giao Tiếp Dựa Trên Sự Kiện
+| Pattern | Vấn đề giải quyết | Cơ chế cốt lõi | Phạm vi áp dụng |
+| :--- | :--- | :--- | :--- |
+| **Model-Translated Events** | Rò rỉ tri thức nội bộ & Tight coupling khi chia sẻ Event. | Dịch `Domain Event` nội bộ thành `Integration Event` công khai qua ACL. | Ranh giới giữa các Bounded Contexts độc lập. |
+| **Outbox Pattern** | Mất mát tin nhắn do hiện tượng Dual-Write (DB + Broker). | Ghi Event vào bảng `Outbox` cùng DB Transaction, worker xuất bản bất đồng bộ. | Mọi dịch vụ cần phát xuất tin nhắn tin cậy. |
+| **Saga Pattern** | Không thể dùng giao tác ACID phân tán (2PC) qua nhiều DB. | Chuỗi các Local Transactions với các Giao tác đền bù (`Compensation`). | Giao tác phân tán qua nhiều Bounded Contexts. |
+| **Process Manager** | Quy trình phân tán phức tạp có nhánh rẽ, timeout, stateful. | Duy trì trạng thái quy trình như một cỗ máy trạng thái (`State Machine`). | Quy trình nghiệp vụ nhiều bước, có yếu tố thời gian/rẽ nhánh. |
+---
+## II. Decision Tree (Cây Quyết Định Lựa Chọn Communication Pattern)
+```
+                       [Cần tích hợp giữa 2 Bounded Contexts?]
+                                         │
+        ┌────────────────────────────────┴────────────────────────────────┐
+        ▼                                                                 ▼
+[Phát xuất Sự kiện]                                              [Quản lý Quy trình multi-step]
+        │                                                                 │
+        ├─► Nút giao nội bộ vs Công khai?                                 ├─► Tuyến tính vs Phức tạp?
+        │   ├── Nội bộ: Dùng [Domain Event]                               │   ├── Tuyến tính simple: Dùng [Saga]
+        │   └── Công khai: Dùng [Model-Translated Integration Event]      │   └── Stateful/Timeout: Dùng [Process Manager]
+        │                                                                 │
+        └─► Đảm bảo tính tin cậy khi phát xuất?                           └─► Cơ chế điều phối Saga?
+            └── Dùng [Outbox Pattern] (Atomic Write)                          ├── 2-3 bước simple: Choreography
+                                                                              └── >3 bước complex: Orchestration
+```
+---
+## III. Câu Hỏi Củng Cố Kiến Thức (Quiz & Discussion)
+<details>
+<summary><b>❓ Câu 1: Sự khác biệt cốt lõi giữa Domain Event và Integration Event là gì? (Bấm để xem câu trả lời)</b></summary>
+
+**Đáp án & Giải thích:**
+- **Domain Event**: Là sự kiện nội bộ của Bounded Context, phản ánh chính xác `Ubiquitous Language` và cấu trúc dữ liệu của Aggregate. Nó phục vụ cho việc truyền thông tin nội bộ hoặc Event Sourcing, có thể thay đổi thường xuyên khi refactor code.
+- **Integration Event**: Là hợp đồng giao tiếp công khai (`Published Language`) dành cho các Bounded Context bên ngoài. Nó đã loại bỏ các chi tiết kỹ thuật nội bộ nhạy cảm và tuân thủ nghiêm ngặt quy trình quản lý phiên bản (Versioning) để tránh gây gãy hệ thống của bên tiêu thụ.
+</details>
+
+<details>
+<summary><b>❓ Câu 2: Outbox Pattern giải quyết bài toán Dual-Write như thế nào? (Bấm để xem câu trả lời)</b></summary>
+
+**Đáp án & Giải thích:**
+- Thay vì vừa commit vào Database vừa gửi HTTP/Kafka message trực tiếp (vốn rất dễ sập giữa chừng), Outbox Pattern tận dụng tính nguyên tử `ACID` của Database địa phương.
+- Sự kiện được lưu dưới dạng một hàng mới trong bảng `Outbox` ngay trong cùng DB Transaction với dữ liệu nghiệp vụ. Một Background Worker độc lập sau đó sẽ đọc bảng Outbox và phát xuất sự kiện lên Message Broker một cách tin cậy (`At-Least-Once Delivery`).
+</details>
+
+<details>
+<summary><b>❓ Câu 3: Sự khác biệt giữa Choreography Saga và Orchestration Saga là gì? (Bấm để xem câu trả lời)</b></summary>
+
+**Đáp án & Giải thích:**
+- **Choreography Saga**: Không có bộ điều phối trung tâm. Các dịch vụ tự lắng nghe sự kiện của nhau và tự phản ứng. Thích hợp cho quy trình đơn giản (2-3 bước).
+- **Orchestration Saga**: Có một lớp điều phối trung tâm (`Orchestrator`) đứng ra chủ động gửi `Commands` tới từng dịch vụ và lắng nghe `Events` phản hồi. Thích hợp cho các quy trình phức tạp, giúp luồng logic tập trung và dễ bảo trì.
+</details>
+
+<details>
+<summary><b>❓ Câu 4: Khi nào nên chuyển từ Saga đơn thuần sang Process Manager Pattern? (Bấm để xem câu trả lời)</b></summary>
+
+**Đáp án & Giải thích:**
+- Bạn nên chuyển sang **Process Manager** khi quy trình nghiệp vụ đòi hỏi quản lý trạng thái tiến trình phức tạp (**Stateful Workflow**), bao gồm các yêu cầu:
+  1. Phải xử lý thời hạn / thời gian chờ (**Timeouts & Delays**).
+  2. Có các quy tắc rẽ nhánh quyết định dựa trên dữ liệu phản hồi (**Conditional Branching**).
+  3. Cần theo dõi trạng thái hiện tại của quy trình thông qua một cỗ máy trạng thái (**State Machine**).
+</details>

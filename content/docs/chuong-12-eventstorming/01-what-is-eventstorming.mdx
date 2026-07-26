@@ -1,0 +1,81 @@
+---
+title: "01. EventStorming là gì?"
+description: "Tìm hiểu định nghĩa, mục tiêu, thành phần tham dự và trang thiết bị cần thiết để tổ chức một buổi workshop EventStorming thành công."
+---
+
+<Callout title="Ý tưởng cốt lõi" type="info">
+**EventStorming** là một hoạt động tương tác trực tiếp (low-tech) dành cho một nhóm làm việc cùng nhau brainstorm và mô hình hóa nhanh chóng một quy trình nghiệp vụ phức tạp. Thay vì sa lầy vào tài liệu dài hàng trăm trang hay các công cụ sơ đồ phức tạp, EventStorming dùng giấy ghi chú (sticky notes) trên một bức tường lớn để biểu diễn dòng chảy thời gian của các **Domain Event**.
+</Callout>
+
+## I. Định nghĩa và Bản chất của EventStorming
+EventStorming được sáng tạo bởi **Alberto Brandolini**. Về bản chất, đây là một công cụ chiến thuật giúp thu hẹp khoảng cách tri thức giữa các bên liên quan và khai phá tri thức miền nghiệp vụ một cách tự nhiên nhất.
+Trong một buổi EventStorming, phạm vi (scope) được xác định là quy trình nghiệp vụ mà nhóm muốn khám phá. Các thành viên tham gia sẽ cùng nhau biểu diễn quy trình đó dưới dạng chuỗi các **Domain Event** nối tiếp nhau trên trục thời gian. Theo từng bước, mô hình được bổ sung các khái niệm như *Actors, Commands, External Systems, Policies, Read Models* cho đến khi bức tranh tổng thể kể trọn vẹn câu chuyện vận hành nghiệp vụ.
+> *"Mục tiêu của workshop là học hỏi nhiều nhất có thể trong thời gian ngắn nhất có thể. Chúng ta mời những con người quan trọng nhất đến workshop, và không muốn lãng phí thời gian quý báu của họ."*
+> 
+> — **Alberto Brandolini**, Tác giả của EventStorming
+---
+## II. Thành phần tham dự: Ai nên tham gia?
+Một sai lầm phổ biến là chỉ để các Software Engineer ngồi tự bàn bạc thiết kế với nhau. Để EventStorming phát huy tối đa sức mạnh, nhóm tham gia cần sự đa dạng (cross-functional):
+1. **Domain Experts (Chuyên gia nghiệp vụ)**: Những người thực sự hiểu bài toán nghiệp vụ, quy trình vận hành thực tế và các trường hợp ngoại lệ.
+2. **Software Engineers / Architects**: Những người sẽ hiện thực hóa mô hình thành mã nguồn và hệ thống phần mềm.
+3. **Product Owners / Product Managers**: Những người định hướng tính năng và ưu tiên sản phẩm.
+4. **QA Engineers / Testers**: Những người có góc nhìn sắc bén về các điểm lỗi, kịch bản biên (edge cases) và quy tắc kiểm thử.
+5. **Support Personnel / UI/UX Designers**: Những người trực tiếp lắng nghe phản hồi của người dùng cuối hoặc thiết kế trải nghiệm người dùng.
+
+<Callout type="warning">
+**Lưu ý quy mô nhóm**: Số lượng người tham gia lý tưởng cho một buổi EventStorming trực tiếp là từ **6 đến 10 người**. Nếu quá đông (trên 10 người), buổi thảo luận dễ bị nhiễu và một số thành viên sẽ rơi vào thế thụ động.
+</Callout>
+
+---
+## III. Chuẩn bị trang thiết bị & Không gian (Low-Tech Setup)
+EventStorming được gọi là "low-tech" vì nó không phụ thuộc vào phần mềm hay công cụ số trong phòng họp. Tất cả những gì bạn cần là giấy và bút.
+```
++-------------------------------------------------------------------+
+|                        WALL SPACE (BUTCHER PAPER)                 |
+|  +--------+   +--------+   +--------+   +--------+   +--------+   |
+|  | Event1 |-->| Event2 |-->| Event3 |-->| Event4 |-->| Event5 |   |
+|  +--------+   +--------+   +--------+   +--------+   +--------+   |
++-------------------------------------------------------------------+
+```
+### 1. Không gian mô hình hóa (Modeling Space)
+- Một bức tường lớn được phủ kín bằng **giấy cuộn (butcher paper)** kéo dài ít nhất 3-5 mét.
+- Bảng trắng cỡ lớn cũng có thể dùng được, nhưng cần đảm bảo bề mặt đủ rộng vì bạn sẽ cần toàn bộ không gian có thể khai thác.
+### 2. Giấy ghi chú (Sticky Notes) nhiều màu
+Cần chuẩn bị số lượng lớn sticky notes với các màu sắc chuẩn mực. Việc tuân thủ quy ước màu sắc chuẩn quốc tế giúp mọi người dễ đọc mô hình:
+| Khái niệm | Màu sắc Sticky Note | Mô tả ngắn gọn |
+| :--- | :--- | :--- |
+| **Domain Event** | 🟠 Cam (Orange) | Sự kiện đã xảy ra trong quá khứ (`OrderPlaced`, `InvoicePaid`) |
+| **Command** | 🔵 Xanh dương (Blue) | Hành động hoặc yêu cầu thực hiện (`SubmitOrder`, `PayInvoice`) |
+| **User / Actor** | 🟡 Vàng nhỏ (Yellow) | Con người hoặc vai trò kích hoạt Command |
+| **Read Model** | 🟢 Xanh lá (Green) | Thông tin/Màn hình người dùng cần xem trước khi ra quyết định |
+| **Policy / Rule** | 🟣 Tím (Purple) | Quy tắc tự động: *"Hễ khi X xảy ra thì làm Y"* |
+| **External System**| 🔴 Hồng nhạt / Xám | Hệ thống bên ngoài hoặc Legacy System phụ thuộc |
+| **Aggregate** | 🟡 Vàng lớn (Yellow) | Cụm dữ liệu & business logic quản lý Invariant |
+| **Pain Point** | 🔴 Đỏ / Hồng đậm | Điểm đau, thắc mắc, tranh cãi hoặc xung đột từ vựng |
+### 3. Bút dạ (Markers) & Đồ ăn nhẹ (Snacks)
+- Cung cấp đủ bút dạ cho **tất cả** mọi người. Bút chì hoặc bút bi nét nhỏ sẽ làm chữ trên sticky note rất khó đọc từ xa.
+- Một buổi EventStorming kéo dài từ 2 đến 4 tiếng căng thẳng, hãy chuẩn bị nước uống và đồ ăn nhẹ lành mạnh để giữ năng lượng cho nhóm.
+### 4. Phòng họp không ghế ngồi (Chairless Room)
+- Hãy dẹp toàn bộ ghế ngồi ra khỏi phòng họp (hoặc đẩy gọn vào góc).
+- Ghế ngồi làm con người thụ động và dễ lơ đễnh. Đứng trước bức tường giúp tất cả mọi người chủ động di chuyển, dán giấy và tranh luận.
+---
+## IV. Remote EventStorming (Tổ chức từ xa)
+Trong bối cảnh làm việc phân tán, việc tập hợp mọi người vào một phòng họp vật lý không phải lúc nào cũng khả thi.
+<details>
+<summary><b>Chi tiết: Kỹ thuật tổ chức Remote EventStorming</b></summary>
+
+### 1. Công cụ hỗ trợ
+Các nền tảng bảng trắng trực tuyến như **Miro**, **Mural**, hoặc **FigJam** cung cấp sẵn các template EventStorming với đầy đủ màu sắc sticky notes.
+### 2. Lưu ý quan trọng khi làm Remote
+- **Quy mô nhóm nhỏ hơn**: Khi làm việc trực tiếp, nhóm 10 người hoạt động tốt. Nhưng khi làm online, tương tác bị giảm nhịp. Hãy giới hạn nhóm từ **4 đến 5 người** cho mỗi phiên remote.
+- **Chia nhỏ phiên làm việc**: Nếu cần sự tham gia của 10-15 người, hãy chia thành nhiều nhóm nhỏ làm việc riêng rẽ, sau đó người điều phối (facilitator) sẽ hợp nhất các mô hình lại.
+- **Khai báo Legend rõ ràng**: Đặt bảng chú giải màu sắc (Legend) cố định ở góc trên màn hình để mọi thành viên không dán sai màu.
+- **Kỷ luật giao tiếp**: Cần có facilitator điều phối luồng nói để tránh tình trạng đè tiếng nhau trên cuộc gọi video.
+</details>
+
+---
+## V. Tóm tắt bài học
+- **EventStorming** là phương pháp workshop low-tech tương tác cao giúp mô hình hóa quy trình nghiệp vụ nhanh chóng.
+- **Thành phần**: Cần có cả Domain Experts, Software Engineers, QA, Product Owners (tốt nhất từ 6-10 người).
+- **Trang thiết bị**: Tường phủ giấy cuộn rộng, sticky notes phân màu chuẩn mực, bút dạ nét to, không gian không có ghế ngồi.
+- **Mục tiêu tối thượng**: Không chỉ thu về mô hình giấy, mà là đồng bộ tri thức và tạo nền tảng cho **Ubiquitous Language**.

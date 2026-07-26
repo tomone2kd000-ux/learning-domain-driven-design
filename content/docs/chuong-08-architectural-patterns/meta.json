@@ -1,0 +1,10 @@
+{
+  "title": "Chương 8: Architectural Patterns",
+  "pages": [
+    "index",
+    "01-layered-architecture",
+    "02-ports-and-adapters",
+    "03-cqrs-pattern",
+    "04-tom-tat"
+  ]
+}

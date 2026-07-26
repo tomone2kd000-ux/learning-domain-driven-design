@@ -1,0 +1,34 @@
+---
+title: "Chương 14: Microservices và Domain-Driven Design"
+description: "Phân tích mối quan hệ hữu cơ giữa kiến trúc Microservices và DDD, cách dùng Bounded Contexts để định hình ranh giới dịch vụ chuẩn xác."
+---
+
+<Callout title="Tóm tắt Chương" type="info">
+Sự bùng nổ của kiến trúc **Microservices** chính là động lực lớn nhất đưa **Domain-Driven Design** trở lại vị trí trung tâm của ngành công nghiệp phần mềm. Microservices giải quyết bài toán mở rộng và tự chủ physical boundary, nhưng nếu thiếu DDD làm bản chỉ đường thiết kế (Strategic Boundary), Microservices sẽ nhanh chóng rơi vào cái bẫy **Distributed Monolith (Monolith phân tán)**.
+</Callout>
+
+## I. Tổng quan Chương 14
+Microservices không đơn thuần là việc chia nhỏ ứng dụng thành các service có kích thước dòng code nhỏ. Bản chất của Microservices là **tính tự chủ (Autonomy)** và khả năng phát triển/triển khai độc lập.
+DDD cung cấp các công cụ chiến lược (Bounded Contexts, Subdomains, Aggregates) để giải quyết bài toán hóc chuẩn nhất của kiến trúc phần mềm: *"Khoanh vùng ranh giới Microservices ở đâu cho chuẩn xác?"*
+```mermaid
+graph TD
+    A[Microservices Architectural Style] <--> B[Domain-Driven Design Tools]
+    B -->|Strategic Boundary| C[Bounded Contexts = Ranh giới Microservices]
+    B -->|Tactical Design| D[Aggregates & Deep Services]
+    A -->|Rủi ro nếu thiếu DDD| E[Distributed Monolith & Nano-services]
+```
+---
+## II. Mục tiêu học tập
+Sau khi hoàn thành chương này, bạn sẽ nắm vững:
+1. **Bản chất thực sự của Service & Microservice**: Phân biệt giữa định kiến "kích thước nhỏ" và bản chất "tính tự chủ độc lập (Autonomy)".
+2. **Triết lý Deep Services vs Shallow Services**: Áp dụng nguyên lý Deep Modules của John Ousterhout để thiết kế các dịch vụ có Giao diện nhỏ gọn nhưng Logic mạnh mẽ.
+3. **Phân định Ranh giới Microservices theo DDD**: Sử dụng Bounded Contexts, Aggregates và Subdomains để thiết kế ranh giới cho Microservices.
+4. **Tránh né các cạm bẫy phổ biến (Pitfalls)**: Xử lý anti-pattern *Distributed Monolith*, *Method as a Service*, *Shared Database* và kỹ thuật nén giao diện public interface.
+---
+## III. Danh sách bài học
+<Cards>
+  <Card title="01. Mối quan hệ giữa Microservices & DDD" href="/docs/chuong-14-microservices/01-microservices-and-ddd-relationship" />
+  <Card title="02. Phân định Ranh giới Microservices" href="/docs/chuong-14-microservices/02-microservices-boundaries" />
+  <Card title="03. Các Cạm bẫy Phổ biến" href="/docs/chuong-14-microservices/03-common-pitfalls" />
+  <Card title="04. Tóm tắt & Bài tập" href="/docs/chuong-14-microservices/04-tom-tat" />
+</Cards>

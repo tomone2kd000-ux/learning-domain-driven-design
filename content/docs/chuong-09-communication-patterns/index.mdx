@@ -1,0 +1,40 @@
+---
+title: "Chương 9: Communication Patterns (Các Mẫu Giao Tiếp Phân Tán)"
+description: "Tổng quan các mẫu giao tiếp giữa các Bounded Context: Model-Translated Events, Outbox Pattern, Saga và Process Manager."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tổng quan chương học" type="info">
+  Trong các hệ thống phân tán và kiến trúc Microservices, việc giao tiếp giữa các `Bounded Context` đòi hỏi sự cẩn trọng đặc biệt. Chương này đi sâu vào các mẫu thiết kế truyền thông cốt lõi: từ việc tách biệt `Domain Event` và `Integration Event`, cơ chế xuất bản tin nhắn đáng tin cậy với **Outbox Pattern**, cho đến điều phối các quy trình nghiệp vụ phức tạp bằng **Saga** và **Process Manager**.
+</Callout>
+
+## I. Thách Thức Trong Giao Tiếp Giữa Các Bounded Context
+Khi một hệ thống được chia thành nhiều `Bounded Context`, việc tích hợp và trao đổi dữ liệu giữa chúng phát sinh những thách thức kỹ thuật lớn:
+1. **Rò rỉ mô hình nội bộ (Leaking Internal Model)**: Nếu trực tiếp gửi các Domain Event nội bộ sang Bounded Context khác, mô hình nội bộ của bạn sẽ bị đóng chặt vào giao diện công khai (`Published Language`), gây khó khăn cho việc refactor về sau.
+2. **Vấn đề Dual-Write (Ghi dữ liệu kép rủi ro)**: Làm thế nào để đảm bảo vừa cập nhật Database vừa xuất bản tin nhắn lên Message Broker (Kafka/RabbitMQ) mà không bị rơi vào trạng thái mất mát tin nhắn khi hệ thống gặp sự cố?
+3. **Quản lý giao tác phân tán (Distributed Transactions)**: Khi một quy trình nghiệp vụ trải dài qua 3-4 dịch vụ khác nhau, làm thế nào để đảm bảo tính toàn vẹn dữ liệu mà không cần đến giao tác phân tán 2-Phase Commit (2PC) đắt đỏ và dễ bế tắc?
+---
+## II. Bốn Mẫu Thiết Kế Giao Tiếp Cốt Lõi
+Chương học này phân tích 4 mẫu thiết kế chính giúp giải quyết các thách thức trên:
+### 1. Model-Translated Events (Biến đổi Event theo mô hình)
+Chuyển đổi các `Domain Events` nội bộ thành `Integration Events` công khai nhằm bảo vệ ranh giới `Bounded Context` và ngăn ngừa hiện tượng rò rỉ tri thức nội bộ ra bên ngoài.
+### 2. Outbox Pattern (Mẫu hộp thư xuất bản tin nhắn)
+Đảm bảo việc phát xuất sự kiện đáng tin cậy (`At-Least-Once Delivery`) bằng cách ghi sự kiện vào cùng Database Transaction với dữ liệu nghiệp vụ, sau đó dùng Background Worker để đẩy sự kiện lên Message Bus.
+### 3. Saga Pattern (Mẫu chuỗi giao tác đền bù)
+Điều phối một chuỗi các giao tác cục bộ (`Local Transactions`) phản ứng theo các sự kiện. Nếu một bước thất bại, Saga sẽ kích hoạt các giao tác đền bù (`Compensation Transactions`) để đưa hệ thống về trạng thái nhất quán.
+### 4. Process Manager Pattern (Bộ quản lý quy trình nghiệp vụ)
+Mở rộng từ Saga để quản lý các quy trình nghiệp vụ có trạng thái (`Stateful Workflow`), có nhiều nhánh rẽ quyết định và thời hạn (Timeouts), đóng vai trò như một cỗ máy trạng thái (State Machine) điều phối hệ thống.
+---
+## III. Cấu Trúc Nội Dung Chương 9
+| Bài học | Chủ đề chính | Nội dung cốt lõi |
+| :--- | :--- | :--- |
+| **[9.1. Model-Translated Events](./01-model-translated-events)** | Biến đổi Sự kiện | Phân biệt Domain Event & Integration Event, Anti-Corruption Layer cho Events, Published Language. |
+| **[9.2. Outbox Pattern](./02-outbox-pattern)** | Xuất bản Tin nhắn Tin cậy | Bài toán Dual-Write, Cấu trúc bảng Outbox, Polling Publisher vs CDC (Debezium), At-least-once delivery. |
+| **[9.3. Sagas & Process Managers](./03-sagas-and-process-managers)** | Điều phối Quy trình Phân tán | Saga choreography vs orchestration, Compensation Transactions, Process Manager State Machine. |
+| **[9.4. Tóm tắt & Bài tập](./04-tom-tat)** | Tổng kết & Heuristics | Bảng so sánh các communication patterns, Cây quyết định tích hợp, Bộ câu hỏi ôn tập củng cố. |
+<details>
+<summary><b>🔍 Tại sao giao tiếp bất đồng bộ qua Events là xương sống của Microservices? (Bấm để xem)</b></summary>
+
+Trong kiến trúc phân tán, giao tiếp đồng bộ (Synchronous HTTP/gRPC) tạo ra **Temporal Coupling** (Sự phụ thuộc thời gian): Dịch vụ A chỉ hoàn thành khi Dịch vụ B, C, D đều đang hoạt động và phản hồi tức thì. Nếu Dịch vụ C bị chậm hoặc sập, toàn bộ chuỗi giao tiếp sẽ sập theo (Cascading Failure).
+Giao tiếp bất đồng bộ dựa trên Sự kiện (Event-Driven Integration) giúp triệt tiêu Temporal Coupling: Dịch vụ A chỉ cần hoàn thành công việc của mình, phát xuất sự kiện và giải phóng tài nguyên. Các dịch vụ khác sẽ tự do tiêu thụ và xử lý tin nhắn theo nhịp độ riêng.
+</details>

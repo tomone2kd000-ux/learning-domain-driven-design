@@ -1,0 +1,98 @@
+---
+title: "15.1. Nền Tảng EDA: Events, Commands & Messages"
+description: "Hiểu rõ bản chất của Event-Driven Architecture, sự khác biệt rạch ròi giữa Event, Command, Message và cấu trúc hạ tầng của thông điệp."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tổng quan bài học" type="info">
+  **15.1. Nền Tảng EDA** — Khai phá nền tảng của Kiến trúc Hướng sự kiện (Event-Driven Architecture). Bài học phân tích sự khác biệt giữa giao tiếp bất đồng bộ qua EDA và quản lý trạng thái qua Event Sourcing, định nghĩa chính xác ngữ nghĩa của Event, Command và Message, đồng thời chi tiết hóa cấu trúc tiêu chuẩn của một Event payload trong phần mềm Enterprise.
+</Callout>
+
+## I. Nền Tảng Kiến Trúc Hướng Sự Kiện (EDA)
+**Event-Driven Architecture (EDA)** là phong cách kiến trúc hệ thống trong đó các thành phần (components/services) giao tiếp với nhau theo cơ chế bất đồng bộ (asynchronous) bằng cách phát hành và phản ứng với các thông điệp sự kiện (Event Messages).
+Thay vì các service gọi trực tiếp các API endpoint của nhau theo cơ chế đồng bộ (synchronous HTTP/REST hoặc gRPC), service phát hành (Publisher) chỉ đơn giản phát đi một thông báo về sự thay đổi trạng thái vừa diễn ra trong miền nghiệp vụ của mình. Các service quan tâm (Subscribers) sẽ chủ động đăng ký lắng nghe và tự thực thi logic phù hợp với nhu cầu riêng của chúng.
+```mermaid
+graph LR
+    subgraph Publisher Context
+        A[Order Service] -- "Publish Event" --> B((Message Bus / Broker))
+    end
+    subgraph Subscriber Contexts
+        B -- "Subscribe" --> C[Shipping Service]
+        B -- "Subscribe" --> D[Billing Service]
+        B -- "Subscribe" --> E[Notification Service]
+    end
+```
+### 1. Phân biệt EDA và Event Sourcing
+Một trong những nhầm lẫn phổ biến nhất của các kỹ sư phần mềm là đánh đồng **Event-Driven Architecture** với **Event Sourcing**:
+- **Event Sourcing** là *mẫu kiến trúc lưu trữ trạng thái nội bộ* (Persistence Pattern) của một Bounded Context. Nó lưu vết toàn bộ các chuyển dịch trạng thái (state transitions) của Aggregate dưới dạng một chuỗi sự kiện nối tiếp nhau.
+- **Event-Driven Architecture** là *mẫu giao tiếp phân tán* (Distributed Communication Pattern) giữa các Bounded Context độc lập với nhau.
+| Tiêu chí | Event Sourcing | Event-Driven Architecture (EDA) |
+| :--- | :--- | :--- |
+| **Phạm vi (Scope)** | Nội bộ bên trong 1 Bounded Context | Giữa nhiều Bounded Contexts / Services |
+| **Mục đích** | Ghi lại lịch sử thay đổi trạng thái của Aggregate | Tích hợp và truyền thông điệp giữa các hệ thống |
+| **Đối tượng tiêu thụ** | Chính Aggregate / Repository nội bộ | Các service khác trong hệ thống phân tán |
+| **Mức độ riêng tư** | Rất cao (Internal implementation detail) | Cần thiết kế schema công khai (Published Language) |
+---
+## II. Phân Biệt Events, Commands và Messages
+Trong hạ tầng mạng (networking), mọi gói dữ liệu được truyền đi qua Message Broker đều được gọi chung là "thông điệp" (Message). Tuy nhiên, dưới góc nhìn kiến trúc nghiệp vụ, chúng ta cần phân biệt rạch ròi 3 khái niệm: **Message**, **Event** và **Command**.
+```text
+                ┌──────────────────────────────────────┐
+                │               MESSAGE                │
+                └──────────────────┬───────────────────┘
+                                   │
+               ┌───────────────────┴───────────────────┐
+               ▼                                       ▼
+    ┌────────────────────┐                  ┌────────────────────┐
+    │       EVENT        │                  │      COMMAND       │
+    │  (Quá khứ / Past)   │                  │  (Tương lai / Fut) │
+    └────────────────────┘                  └────────────────────┘
+```
+### 1. Message (Thông điệp)
+**Message** là một gói dữ liệu (data package) chứa hạ tầng thông tin được truyền từ Sender đến Receiver thông qua một kênh truyền dẫn (message channel). Message là khái niệm tổng quát bao hàm cả Event và Command.
+### 2. Event (Sự kiện)
+**Event** là một thông điệp mô tả **một sự thật đã xảy ra trong quá khứ** (something that has already happened).
+- **Ngữ pháp tên gọi**: Luôn được đặt ở thì quá khứ (Past tense), ví dụ: `OrderPlaced`, `InvoiceGenerated`, `UserRegistered`.
+- **Tính chất**: Bất biến (Immutable). Một khi sự kiện đã xảy ra trong thực tế, không ai có thể làm nó "chưa từng xảy ra".
+- **Cơ chế truyền**: Áp dụng mô hình **Publish/Subscribe (Pub/Sub)** với 1 Publisher và 0 hoặc nhiều Subscriber.
+- **Mức độ kiểm soát**: Publisher không quan tâm bên nào lắng nghe Event, và không có quyền áp đặt Subscriber phải thực hiện hành động gì cụ thể.
+### 3. Command (Mệnh lệnh)
+**Command** là một thông điệp mô tả **một yêu cầu thực hiện một thao tác trong tương lai** (an operation to be carried out).
+- **Ngữ pháp tên gọi**: Đặt ở dạng mệnh lệnh thức (Imperative mode), ví dụ: `SubmitOrder`, `GenerateInvoice`, `RegisterUser`.
+- **Tính chất**: Có thể bị từ chối nếu không thỏa mãn các quy tắc hợp lệ nghiệp vụ (Invariants).
+- **Cơ chế truyền**: Áp dụng mô hình **Point-to-Point**, nhắm trực tiếp tới đúng 1 Handler cụ thể.
+- **Mức độ kiểm soát**: Sender kỳ vọng Receiver sẽ tiếp nhận và thực thi thao tác đó.
+---
+## III. Cấu Trúc Kỹ Thuật Của Một Event
+Một Event trong môi trường Production không chỉ chứa dữ liệu nghiệp vụ đơn thuần mà phải được đóng gói trong một khung cấu trúc tiêu chuẩn phục vụ việc định tuyến (routing), theo dõi vết (tracing), và xử lý bất đồng bộ.
+Một Event chuẩn Enterprise thường bao gồm 3 phần chính:
+1. **Header / Envelope**: Thông tin định danh và quản trị gói tin.
+2. **Metadata**: Thông tin ngữ cảnh hệ thống (correlation token, timestamp, publisher id).
+3. **Payload**: Dữ liệu nghiệp vụ chi tiết.
+### Ví dụ về cấu trúc JSON Event tiêu chuẩn
+Dưới đây là cấu trúc JSON mô tả sự kiện xác nhận giao hàng (`delivery-confirmed`):
+```json
+{
+  "event-id": "14101928-4d79-4da6-9486-dbc4837bc612",
+  "type": "delivery-confirmed",
+  "correlation-id": "08011958-6066-4815-8dbe-dee6d9e5ebac",
+  "delivery-id": "05011927-a328-4860-a106-737b2929db4e",
+  "timestamp": 1615718833,
+  "payload": {
+    "confirmed-by": "17bc9223-bdd6-4382-954d-f1410fd286bd",
+    "delivery-time": 1615701406
+  }
+}
+```
+---
+<details>
+<summary><b>🔍 Chi tiết phân tích kỹ thuật: Correlation ID & Idempotency trong Event (Bấm để xem)</b></summary>
+
+### 1. Vai trò của `correlation-id`
+Trong các hệ thống phân tán (Distributed Systems), một quy trình nghiệp vụ có thể trải dài qua nhiều service khác nhau (ví dụ: Đặt hàng -> Thanh toán -> Giao hàng).
+- **Correlation ID** là một mã định danh duy nhất được khởi tạo ngay khi bắt đầu request đầu tiên và được truyền xuyên suốt qua tất cả các Event/Command phát sinh sau đó.
+- Nhờ `correlation-id`, các kỹ sư DevOps / SRE có thể sử dụng các công cụ Distributed Tracing (như Jaeger, Zipkin, OpenTelemetry) để truy vết toàn bộ chuỗi giao dịch qua hàng chục Microservices khác nhau.
+### 2. Yêu cầu tính Idempotency (Xử lý trùng lặp Event)
+Do đặc thù của hạ tầng truyền tin (Message Broker như RabbitMQ, Kafka) thường cam kết mức giao tin **At-Least-Once Delivery** (Giao tin ít nhất một lần), Subscriber có thể nhận trùng 1 Event nhiều lần do sự cố rớt mạng hoặc cơ chế retry.
+- Subscriber **bắt buộc** phải lưu trữ `event-id` đã xử lý thành công (ví dụ trong Redis hoặc bảng Idempotency Table trong Database).
+- Trước khi thực thi logic cho Event, Subscriber kiểm tra xem `event-id` đã tồn tại chưa. Nếu đã xử lý rồi thì bỏ qua (Idempotent Consumer pattern).
+</details>

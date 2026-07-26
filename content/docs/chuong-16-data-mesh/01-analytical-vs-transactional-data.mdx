@@ -1,0 +1,107 @@
+---
+title: "16.1. Dữ Liệu Phân Tích vs Dữ Liệu Giao Dịch"
+description: "So sánh chuyên sâu giữa mô hình dữ liệu vận hành (OLTP) và mô hình dữ liệu phân tích (OLAP), bản chất Fact Table, Dimension Table, Star Schema và Snowflake Schema."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tổng quan bài học" type="info">
+  **16.1. Analytical vs Transactional Data** — Mọi doanh nghiệp hiện đại đều vận hành dựa trên 2 nguồn dữ liệu: Dữ liệu giao dịch (Operational/OLTP Data) để chạy hệ thống hàng ngày và Dữ liệu phân tích (Analytical/OLAP Data) để đưa ra các quyết định chiến lược. Bài học này sẽ làm rõ sự khác biệt về bản chất kỹ thuật, cách mô hình hóa Fact Table, Dimension Table và hai sơ đồ OLAP kinh điển: Star Schema & Snowflake Schema.
+</Callout>
+
+## I. Dữ Liệu Giao Dịch (OLTP) vs Dữ Liệu Phân Tích (OLAP)
+Trong kỹ thuật phần mềm, dữ liệu được chia làm hai loại có mục đích và bản chất kỹ thuật hoàn toàn trái ngược nhau:
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│                           BUSINESS DATA                                 │
+└────────────────────────────────────┬────────────────────────────────────┘
+                                     │
+           ┌─────────────────────────┴─────────────────────────┐
+           ▼                                                   ▼
+┌─────────────────────────────┐                     ┌─────────────────────────────┐
+│  TRANSACTIONAL DATA (OLTP)  │                     │   ANALYTICAL DATA (OLAP)    │
+│  - Phục vụ vận hành tức thì │                     │  - Phục vụ báo cáo/phân tích│
+│  - Đọc/Ghi dòng lẻ (Row)    │                     │  - Quét toàn bộ cột (Scan)  │
+│  - Chuẩn hóa (3NF)          │                     │  - Phi chuẩn hóa (Denorm)   │
+└─────────────────────────────┘                     └─────────────────────────────┘
+```
+| Tiêu chí | Dữ liệu giao dịch (OLTP) | Dữ liệu phân tích (OLAP) |
+| :--- | :--- | :--- |
+| **Mục đích** | Phục vụ logic nghiệp vụ thời gian thực | Phục vụ báo cáo, phân tích chiến lược |
+| **Tần suất truy vấn** | Đọc/ghi các bản ghi lẻ với độ trễ siêu thấp (ms) | Quét (scan) hàng triệu bản ghi cùng lúc |
+| **Mô hình hóa (Schema)** | Chuẩn hóa dữ liệu (3NF) để tránh trùng lặp | Phi chuẩn hóa (Denormalized) để tối ưu tốc độ đọc |
+| **Tính chất dữ liệu** | Trạng thái hiện tại (Current state), có thể Update/Delete | Lịch sử theo thời gian (Temporal), chỉ Append-only |
+| **Đối tượng tiêu thụ** | End-users, API Consumers, Microservices | Data Analysts, Data Scientists, Executives |
+---
+## II. Cấu Trúc Mô Hình Dữ Liệu Phân Tích (OLAP Modeling)
+Trong môi trường phân tích OLAP, dữ liệu không được mô hình hóa theo dạng Entity hay Aggregate của DDD mà được chia thành hai khái niệm cốt lõi: **Fact Table** (Bảng sự kiện) và **Dimension Table** (Bảng chiều).
+### 1. Fact Table (Bảng Sự Kiện)
+`Fact Table` đại diện cho một sự kiện nghiệp vụ hoặc đo lường đã xảy ra tại một mốc thời gian cụ thể trong quá khứ.
+- **Nội dung**: Lưu trữ các chỉ số định lượng (Numeric Measures/Metrics) như: doanh thu (`amount`), số tiền giảm giá (`discount`), thời gian xử lý (`resolution_time_seconds`).
+- **Khóa ngoại**: Chứa danh sách các Foreign Keys tham chiếu đến các Dimension Tables xung quanh.
+- **Đặc điểm**: Bảng Fact luôn là bảng có kích thước lớn nhất trong cơ sở dữ liệu phân tích, thường chứa hàng trăm triệu đến hàng tỷ dòng.
+### 2. Dimension Table (Bảng Chiều)
+`Dimension Table` đại diện cho các thuộc tính ngữ cảnh (Contextual Attributes) dùng để phân tích, lọc (filter), và nhóm (group by) các chỉ số trong Fact Table.
+- **Nội dung**: Lưu trữ các thuộc tính mô tả đối tượng như: tên khách hàng, địa chỉ, danh mục sản phẩm, độ tuổi, quốc gia, thời gian (ngày, tuần, quý, năm).
+- **Đặc điểm**: Số lượng dòng nhỏ hơn Fact Table rất nhiều nhưng số lượng cột mô tả thì rất rộng.
+---
+## III. Các Sơ Đồ Dữ Liệu Phân Tích (Analytical Schemas)
+Để kết nối Fact Table và các Dimension Tables lại với nhau, các kỹ sư dữ liệu áp dụng 2 sơ đồ kinh điển:
+```mermaid
+graph TD
+    subgraph Star Schema
+        Fact1[Fact: Sales] --> Dim1[Dim: Customer]
+        Fact1 --> Dim2[Dim: Product]
+        Fact1 --> Dim3[Dim: Time]
+        Fact1 --> Dim4[Dim: Store]
+    end
+```
+### 1. Star Schema (Sơ đồ hình sao)
+Trong **Star Schema**, bảng `Fact Table` nằm ở vị trí trung tâm và kết nối trực tiếp (1-n) tới các bảng `Dimension Table` bao quanh, tạo thành hình ngôi sao.
+- **Ưu điểm**:
+  - Cấu trúc đơn giản, trực quan đối với các Data Analyst.
+  - Tốc độ truy vấn SQL cực nhanh vì câu lệnh `JOIN` chỉ cần kết nối 1 cấp giữa Fact và các Dimension.
+- **Nhược điểm**: Bị dư thừa dữ liệu trong các Dimension Table do dữ liệu bị phi chuẩn hóa hoàn toàn.
+### 2. Snowflake Schema (Sơ đồ bông tuyết)
+**Snowflake Schema** là sự mở rộng của Star Schema, trong đó các `Dimension Table` được chuẩn hóa (normalize) tiếp thành các bảng chiều đa cấp (Multilevel Dimensions).
+```mermaid
+graph TD
+    subgraph Snowflake Schema
+        Fact2[Fact: Sales] --> DimProd[Dim: Product]
+        DimProd --> DimCat[Dim: Category]
+        DimCat --> DimSubCat[Dim: SubCategory]
+    end
+```
+- **Ưu điểm**: Tiết kiệm dung lượng lưu trữ, loại bỏ sự dư thừa dữ liệu trong các Dimension Table.
+- **Nhược điểm**: Tăng độ phức tạp của câu lệnh SQL `JOIN` nhiều tầng, làm giảm tốc độ truy vấn trên các dataset quy mô lớn.
+---
+## IV. Phân Tích Chuyên Sâu Qua Ví Dụ Thực Tế
+<details>
+<summary><b>🔍 Mô hình hóa Bảng Fact & Dimension cho Bounded Context Hỗ Trợ Khách Hàng (Bấm để xem)</b></summary>
+
+### Ví dụ về Bảng Fact: `FactSolvedCases` (Giải quyết Ticket)
+```sql
+CREATE TABLE FactSolvedCases (
+    fact_id BIGINT PRIMARY KEY,
+    date_key INT REFERENCES DimDate(date_key),
+    customer_key INT REFERENCES DimCustomer(customer_key),
+    agent_key INT REFERENCES DimAgent(agent_key),
+    product_key INT REFERENCES DimProduct(product_key),
+    -- Numeric Metrics / Facts
+    time_to_resolution_minutes INT,
+    number_of_interactions INT,
+    customer_satisfaction_score INT
+);
+```
+### Ví dụ về Bảng Dimension: `DimCustomer`
+```sql
+CREATE TABLE DimCustomer (
+    customer_key INT PRIMARY KEY,
+    customer_id VARCHAR(50),
+    customer_name VARCHAR(100),
+    tier VARCHAR(20),
+    country VARCHAR(50),
+    industry VARCHAR(50)
+);
+```
+Khi Ban Giám đốc muốn biết: *"Thời gian trung bình giải quyết ticket của nhóm khách hàng Enterprise trong Quý 1 là bao nhiêu?"*, câu lệnh OLAP SQL chỉ cần `JOIN` bảng `FactSolvedCases` với `DimCustomer` và `DimDate` rồi thực hiện phép `AVG(time_to_resolution_minutes)`.
+</details>

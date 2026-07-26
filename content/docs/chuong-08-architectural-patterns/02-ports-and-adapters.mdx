@@ -1,0 +1,107 @@
+---
+title: "8.2. Kiến trúc Ports & Adapters (Hexagonal Architecture)"
+description: "Khám phá Ports and Adapters Pattern: ứng dụng Nguyên lý Đảo ngược Phụ thuộc (DIP), giải phẫu Inbound/Outbound Ports và Driving/Driven Adapters để bảo vệ Core Domain."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt bài học" type="info">
+  **Ports & Adapters** (còn gọi là Hexagonal Architecture) giải quyết triệt để vấn đề phụ thuộc kỹ thuật của `Layered Architecture`. Bằng cách áp dụng **Nguyên lý Đảo ngược Phụ thuộc (Dependency Inversion Principle - DIP)**, mô hình này đặt logic nghiệp vụ vào vị trí trung tâm tuyệt đối, tách rời hoàn toàn khỏi Framework, Cơ sở dữ liệu và các Dịch vụ bên ngoài.
+</Callout>
+
+## I. Tại Sao Cần Kiến Trúc Ports & Adapters?
+Trong `Layered Architecture` truyền thống, tầng nghiệp vụ (`Business Logic Layer`) phụ thuộc trực tiếp vào tầng lưu trữ dữ liệu (`Data Access Layer`). Điều này vô tình biến Cơ sở dữ liệu và Framework thành nền móng của toàn bộ phần mềm. Khi Database hoặc Framework thay đổi, logic nghiệp vụ bị chấn động.
+**Ports & Adapters Architecture** (do Alistair Cockburn giới thiệu) lật ngược tư duy này:
+- Phần mềm của bạn không phải là một ứng dụng Web kết nối với Database.
+- Phần mềm của bạn là một **Core Domain** chứa các quy tắc nghiệp vụ, còn Web UI và Database chỉ là các chi tiết kỹ thuật cắm nối bên ngoài (`Plugins`).
+```
+                    ┌─────────────────────────┐
+                    │   HTTP Controller / UI  │
+                    └────────────┬────────────┘
+                                 │ (Driving Adapter)
+                                 ▼
+                     ┌──────────────────────┐
+                     │     INBOUND PORT     │
+                     └───────────┬──────────┘
+                                 │
+  ┌──────────────────────────────┴──────────────────────────────┐
+  │                                                             │
+  │                   CORE BUSINESS LOGIC                       │
+  │               (Domain Model & Application)                  │
+  │                                                             │
+  └──────────────────────────────┬──────────────────────────────┘
+                                 │
+                     ┌───────────▼──────────┐
+                     │    OUTBOUND PORT     │
+                     └───────────┬──────────┘
+                                 │ (Driven Adapter)
+                                 ▼
+                    ┌─────────────────────────┐
+                    │ SQL Repo / Stripe / Bus │
+                    └─────────────────────────┘
+```
+---
+## II. Nguyên Lý Đảo Ngược Phụ Thuộc (Dependency Inversion Principle - DIP)
+Để đưa Core Domain vào trung tâm, chúng ta áp dụng **SOLID - Dependency Inversion Principle**:
+1. *High-level modules (Logic nghiệp vụ) không được phụ thuộc vào Low-level modules (Cơ sở hạ tầng). Cả hai phải phụ thuộc vào Abstractions (Interfaces).*
+2. *Abstractions không được phụ thuộc vào chi tiết. Chi tiết phải phụ thuộc vào Abstractions.*
+Nhờ DIP, Tầng Nghiệp vụ chỉ định nghĩa các **Interfaces** (những gì nó cần để hoạt động). Tầng Hạ tầng (`Infrastructure`) chịu trách nhiệm **Implements** các Interfaces đó.
+---
+## III. Giải Phẫu Cấu Trúc: Ports Và Adapters
+Kiến trúc này chia các điểm tương tác thành 2 khái niệm cốt lõi: **Ports** và **Adapters**, chia làm 2 hướng: **Inbound (Driving)** và **Outbound (Driven)**.
+### 1. Ports (Cổng giao tiếp)
+Port là các **Abstractions (Interfaces)** thuần túy định nghĩa ranh giới giao tiếp của ứng dụng.
+- **Inbound Ports (Driving Ports)**:
+  - Định nghĩa các hành vi/API mà thế giới bên ngoài có thể yêu cầu ứng dụng thực thi.
+  - Ví dụ: `IOrderUseCase`, `ICreateUserCommandHandler`.
+- **Outbound Ports (Driven Ports)**:
+  - Định nghĩa các dịch vụ kỹ thuật mà ứng dụng cần thế giới bên ngoài cung cấp.
+  - Ví dụ: `IOrderRepository`, `IPaymentGateway`, `INotificationService`.
+### 2. Adapters (Bộ chuyển đổi)
+Adapter là các lớp cụ thể (`Concrete Classes`) chịu trách nhiệm chuyển đổi dữ liệu giữa giao thức bên ngoài và định nghĩa chuẩn của Port.
+- **Driving Adapters (Inbound Adapters)**:
+  - Là tác nhân kích hoạt ứng dụng hoạt động (`Drives the application`).
+  - Tiếp nhận Request từ bên ngoài, gọi vào **Inbound Port**.
+  - Ví dụ: REST API Controller, GraphQL Resolver, RabbitMQ Event Consumer, Test Runner.
+- **Driven Adapters (Outbound Adapters)**:
+  - Được ứng dụng gọi tới khi cần tương tác bên ngoài (`Driven by the application`).
+  - Cài đặt thực tế cho **Outbound Port**.
+  - Ví dụ: `SqlOrderRepository` (dùng Entity Framework/Hibernate), `StripePaymentAdapter`, `KafkaEventPublisher`.
+---
+## IV. Ưu Điểm Tuyệt Vời Của Ports & Adapters
+1. **Độc lập hoàn toàn khỏi Infrastructure**: Bạn có thể dễ dàng thay đổi Database từ PostgreSQL sang MongoDB mà không phải sửa một dòng code nào trong `Domain Model`.
+2. **Khả năng kiểm thử kinh ngạc (High Testability)**: Có thể viết toàn bộ Unit Test cho business logic bằng cách Mock các Outbound Ports (dùng `InMemoryOrderRepository`) mà không cần khởi chạy Database hay Web Server.
+3. **Phát triển song song (Parallel Development)**: Team Backend có thể phát triển toàn bộ Domain Logic dựa trên các Ports định sẵn trước khi Team DevOps hay DB Admin hoàn thành thiết lập Database.
+---
+## V. Khi Nào Nên Sử Dụng Ports & Adapters?
+- **Rất khuyến khích cho Core Subdomains**: Nơi quy tắc nghiệp vụ phức tạp (`Domain Model Pattern`), có vòng đời kéo dài và là lợi thế cạnh tranh của doanh nghiệp.
+- **Các hệ thống cần tích hợp đa dạng**: Cùng một Use Case nhưng cần hỗ trợ cả Web UI, Mobile App, REST API, CLI và Batch Processing.
+- **Các dự án áp dụng TDD (Test-Driven Development)**: Cần tốc độ thực thi Unit Test siêu nhanh (vài milisecond) không dính líu đến I/O operations.
+---
+<details>
+<summary><b>🔍 Minh họa Code: Cấu trúc Port & Adapter trong C# / TypeScript (Bấm để xem)</b></summary>
+
+### 1. Outbound Port (Định nghĩa trong Domain/Application Layer)
+```typescript
+// Outbound Port - Domain hoàn toàn không biết SQL hay NoSQL là gì
+export interface IUserRepository {
+  findById(id: UserId): Promise<User | null>;
+  save(user: User): Promise<void>;
+}
+```
+### 2. Driven Adapter (Định nghĩa trong Infrastructure Layer)
+```typescript
+// Driven Adapter - Cài đặt kỹ thuật chi tiết dùng ORM/Database
+export class PostgresUserRepository implements IUserRepository {
+  constructor(private readonly dbContext: PgDbContext) {}
+  async findById(id: UserId): Promise<User | null> {
+    const raw = await this.dbContext.users.findUnique({ where: { id: id.value } });
+    return raw ? UserMapper.toDomain(raw) : null;
+  }
+  async save(user: User): Promise<void> {
+    const data = UserMapper.toPersistence(user);
+    await this.dbContext.users.upsert(data);
+  }
+}
+```
+Nhờ Dependency Injection Container, chúng ta `bind` `IUserRepository` với `PostgresUserRepository` tại tầng khởi chạy ứng dụng (Composition Root).
+</details>

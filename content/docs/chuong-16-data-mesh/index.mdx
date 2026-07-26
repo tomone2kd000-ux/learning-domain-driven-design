@@ -1,0 +1,41 @@
+---
+title: "Chương 16: Data Mesh (Lưới Dữ Liệu Phân Tích)"
+description: "Ứng dụng Domain-Driven Design vào quản trị dữ liệu phân tích quy mô lớn với kiến trúc Data Mesh do Zhamak Dehghani khởi xướng."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tổng quan chương" type="info">
+  **Chương 16: Data Mesh** — Mở rộng ranh giới của Domain-Driven Design từ các hệ thống vận hành giao dịch (Operational/OLTP Systems) sang hệ thống dữ liệu phân tích (Analytical/OLAP Systems). Chương này giải mã kiến trúc **Data Mesh** (Lưới dữ liệu), phân tích sự bất cập của các mô hình tập trung như Data Warehouse và Data Lake, đồng thời làm rõ 4 nguyên tắc cốt lõi để đưa dữ liệu phân tích trở thành sản phẩm (Data as a Product) gắn liền với Bounded Context.
+</Callout>
+
+## I. Giới Thiệu Chương
+Trong suốt 15 chương trước của cuốn sách, chúng ta đã thảo luận về các mẫu hình Tactical và Strategic Design để xây dựng các hệ thống vận hành giao dịch (Operational/OLTP Systems) — nơi phục vụ người dùng thực hiện các thao tác thời gian thực như tạo đơn hàng, thanh toán, xử lý vé hỗ trợ.
+Tuy nhiên, doanh nghiệp không thể đưa ra các quyết định chiến lược nếu thiếu **Analytical Data** (Dữ liệu phân tích / OLAP). Dữ liệu phân tích giúp trả lời các câu hỏi nghiệp vụ mang tính vĩ mô: *Xu hướng doanh thu 5 năm qua là gì? Khách hàng thuộc nhóm tuổi nào có tỷ lệ rời bỏ (churn rate) cao nhất?*
+Thách thức nằm ở chỗ: Trong các tập đoàn lớn, hạ tầng dữ liệu phân tích thường bị tách rời hoàn toàn khỏi đội ngũ phát triển nghiệp vụ, tạo nên các "đống bùn lầy" về dữ liệu phân tích. **Data Mesh** — một mẫu kiến trúc do Zhamak Dehghani đề xuất — chính là lời giải đưa tư duy ranh giới Bounded Context và Ngôn ngữ thống nhất (Ubiquitous Language) của DDD áp dụng trực tiếp vào thế giới dữ liệu lớn (Big Data Analytics).
+---
+## II. Mục Tiêu Học Tập
+Sau khi hoàn thành chương này, bạn sẽ nắm vững:
+1. **Sự khác biệt cốt lõi giữa OLTP và OLAP**: Sự khác nhau về mô hình lưu trữ, mục đích truy vấn và cấu trúc dữ liệu giữa Operational Data và Analytical Data.
+2. **Kỹ thuật mô hình hóa OLAP**: Thấu hiểu bản chất của `Fact Table` (Bảng sự kiện), `Dimension Table` (Bảng chiều), cùng hai sơ đồ kinh điển: `Star Schema` và `Snowflake Schema`.
+3. **Giới hạn của Data Warehouse & Data Lake**: Tại sao các kiến trúc dữ liệu tập trung (Centralized Analytical Platforms) thất bại khi quy mô doanh nghiệp tăng trưởng bùng nổ (ETL bottleneck, rào cản tri thức domain).
+4. **Bốn nguyên tắc kiến trúc Data Mesh**:
+   - Phân rã dữ liệu theo Domain (Decompose Data Around Domains).
+   - Coi Dữ liệu là Sản phẩm (Data as a Product).
+   - Nền tảng dữ liệu tự phục vụ (Self-serve Data Platform).
+   - Quản trị tính toán liên kết (Federated Computational Governance).
+5. **Sự kết hợp hoàn hảo DDD + Data Mesh**: Cách biến dữ liệu phân tích thành một `Output Port` chính thức của Bounded Context.
+---
+## III. Nội Dung Chi Tiết Trong Chương
+Chương 16 được phân chia thành 4 bài học chuyên sâu theo lộ trình:
+- **[16.1. Dữ Liệu Phân Tích vs Dữ Liệu Giao Dịch](./01-analytical-vs-transactional-data)**: Phân biệt OLTP vs OLAP, bản chất Fact Table, Dimension Table, Star Schema và Snowflake Schema.
+- **[16.2. Hạn Chế Của Data Warehouse & Data Lake](./02-data-warehouse-and-data-lake-limitations)**: Phân tích sâu kiến trúc Data Warehouse, Data Lake và các điểm nghẽn cổ chai (Bottlenecks) khiến hạ tầng dữ liệu bị tê liệt.
+- **[16.3. Bốn Nguyên Tắc Của Kiến Trúc Data Mesh](./03-data-mesh-principles)**: Khai phá 4 trụ cột của Data Mesh và chiến lược kết hợp Data Mesh vào ranh giới Bounded Contexts.
+- **[16.4. Tóm Tắt & Bài Tập Tự Luyện](./04-tom-tat)**: Tổng kết toàn bộ tư duy cuốn sách và giải đáp hệ thống bài tập thực hành.
+---
+<details>
+<summary><b>🔍 Tại sao Data Mesh lại là mảnh ghép cuối cùng của Domain-Driven Design? (Bấm để xem)</b></summary>
+
+DDD đã giải quyết thành công bài toán phân rã hệ thống phần mềm giao dịch monolith thành các Microservices/Bounded Contexts nhỏ gọn độc lập. Thế nhưng, trong nhiều thập kỷ qua, dữ liệu phân tích vẫn bị "gom cục" về một Data Warehouse hoặc Data Lake tập trung.
+Điều này tạo ra sự mâu thuẫn khổng lồ: Đội ngũ phát triển phần mềm chia theo Domain, nhưng đội ngũ Data Engineering lại phải làm việc với một monolith dữ liệu khổng lồ không thuộc về bất kỳ Domain nào.
+**Data Mesh chính là DDD áp dụng cho Data Engineering**: Nó xóa bỏ đội ngũ Data tập trung bị cô lập, trao lại quyền sở hữu dữ liệu phân tích cho từng Bounded Context, biến mỗi Bounded Context thành nơi trực tiếp phát hành dữ liệu phân tích chất lượng cao.
+</details>

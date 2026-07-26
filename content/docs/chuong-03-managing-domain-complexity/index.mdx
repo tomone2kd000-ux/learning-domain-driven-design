@@ -1,0 +1,43 @@
+---
+title: "Mở đầu & Tổng quan Chương 3: Quản lý Độ phức tạp Miền Nghiệp vụ"
+description: "Tổng quan về Quản lý Độ phức tạp Miền (Managing Domain Complexity) và Bounded Context Pattern trong DDD"
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt chương" type="info">
+  Khi doanh nghiệp mở rộng, việc cố gắng xây dựng một mô hình dữ liệu dùng chung cho toàn bộ công ty (Enterprise-wide Model) chắc chắn sẽ thất bại do các mâu thuẫn về thuật ngữ và quy tắc nghiệp vụ. **Bounded Context** (Ranh giới nghiệp vụ / Ngữ cảnh khoanh vùng) là mẫu hình chiến lược cốt lõi trong Domain-Driven Design giúp phân chia hệ thống thành các vùng ngữ cảnh rõ ràng, bảo vệ tính nhất quán tuyệt đối của **Ubiquitous Language**.
+</Callout>
+
+## I. Thách Thức Khi Doanh Nghiệp Mở Rộng
+Ở Chương 2, chúng ta đã biết **Ubiquitous Language** phải nhất quán (không có từ đa nghĩa hay từ đồng nghĩa). Tuy nhiên, trên quy mô toàn doanh nghiệp, các phòng ban khác nhau sẽ nhìn cùng một đối tượng bằng các góc nhìn nghiệp vụ hoàn toàn khác nhau.
+Ví dụ thực tế:
+- Phòng Marketing nhìn nhận một `Lead` là *Một sự kiện thông báo có người dùng để lại thông tin quan tâm trên trang bán hàng*.
+- Phòng Sales lại nhìn nhận một `Lead` là *Một quy trình kéo dài nhiều tuần/tháng để tư vấn, đàm phán và chốt hợp đồng thương mại*.
+Nếu cố gắng gộp cả hai góc nhìn này vào cùng một bảng cơ sở dữ liệu duy nhất (`tbl_leads`), chúng ta sẽ tạo ra một mô hình ôm đồm — cồng kềnh, mâu thuẫn, hỗn loạn và không phục vụ tốt cho bất kỳ phòng ban nào.
+```
+                           +-----------------------------------+
+                           |        BUSINESS DOMAIN            |
+                           +-----------------------------------+
+                                              |
+                   +-------------------------+-------------------------+
+                   |                                                   |
+                   v                                                   v
+    +------------------------------+                    +------------------------------+
+    |   MARKETING BOUNDED CONTEXT  |                    |     SALES BOUNDED CONTEXT    |
+    | - Lead = Event notification  |                    | - Lead = Long running sales  |
+    |   from landing page          |                    |   process lifecycle          |
+    +------------------------------+                    +------------------------------+
+```
+---
+## II. Cấu trúc bài học trong Chương 3
+1. **[01. Bounded Context là gì?](./01-what-is-a-bounded-context)**: Khái niệm Bounded Context và lý do đây là ranh giới bảo vệ tính nhất quán của Ubiquitous Language.
+2. **[02. Subdomains vs Bounded Contexts](./02-subdomains-vs-bounded-contexts)**: So sánh sự khác biệt bản chất giữa Subdomain (được khám phá từ nghiệp vụ) và Bounded Context (được thiết kế bởi kỹ sư).
+3. **[03. Boundaries and Models](./03-boundaries-and-models)**: Ranh giới vật lý (Physical Boundaries), ranh giới sở hữu đội ngũ (Ownership Boundaries), và kích thước tối ưu của một Bounded Context.
+4. **[04. Tóm tắt & Bài tập củng cố](./04-tom-tat)**: Tổng kết các nguyên lý quan trọng và hệ thống bài tập tình huống thực tế.
+<details>
+<summary><b>🔍 Trích dẫn kinh điển từ Eric Evans về Bounded Context</b></summary>
+
+> *"A Bounded Context is an explicit boundary within which a domain model applies. Inside the boundary, all terms in the Ubiquitous Language have a single, unified meaning."* — Eric Evans  
+> *(Bounded Context là một ranh giới rõ ràng mà trong đó một mô hình nghiệp vụ được áp dụng. Bên trong ranh giới đó, mọi thuật ngữ trong Ngôn ngữ Thống nhất đều mang một ý nghĩa duy nhất và nhất quán.)*
+Bounded Context chính là giải pháp chiến lược đỉnh cao của DDD giúp giải quyết bài toán phức tạp (Domain Complexity) bằng tư duy "Chia để trị" (Divide and Conquer).
+</details>

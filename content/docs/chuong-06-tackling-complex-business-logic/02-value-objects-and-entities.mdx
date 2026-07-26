@@ -1,0 +1,111 @@
+---
+title: "Value Objects và Entities"
+description: "Phân biệt hai khối dựng nền tảng của Domain Model: Value Object (Bất biến theo giá trị) và Entity (Định danh theo vòng đời)."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt bài học" type="info">
+  **Value Object** và **Entity** là hai khối dựng cơ bản nhất tạo nên Domain Model. Hiểu rõ sự khác biệt giữa một đối tượng nhận diện bằng thuộc tính (Value Object) và một đối tượng nhận diện bằng định danh ID (Entity) là chìa khóa để thiết kế mô hình domain an toàn, sạch sẽ và giàu tính biểu đạt.
+</Callout>
+
+## I. Value Object (Đối Tượng Giá Trị)
+### 1. Khái Niệm & Đặc Điểm Cốt Lõi
+Một **Value Object** là một đối tượng được định danh độc quyền dựa trên tập hợp giá trị của các thuộc tính bên trong nó.
+Ví dụ: Màu sắc `RGB(255, 0, 0)` đại diện cho màu Đỏ. Nếu bạn thay đổi chỉ số Red từ 255 thành 0, đó không phải là "sửa đổi màu đỏ cũ", mà về mặt ngữ nghĩa, bạn vừa tạo ra một màu hoàn toàn mới (màu Đen).
+Các đặc tính bắt buộc của một Value Object chuẩn Senior Dev:
+- **Không có trường ID độc lập:** Phân biệt hai instance dựa trên so sánh tập thuộc tính.
+- **Tính bất biến (Immutability):** Trạng thái bên trong không bao giờ bị sửa đổi (read-only) sau khi khởi tạo.
+- **Tự kiểm tra hợp lệ (Self-Validation):** Kiểm tra các ràng buộc dữ liệu ngay tại Constructor hoặc Factory Method.
+- **Hành vi nghiệp vụ phong phú (Rich Behavior):** Không chỉ chứa dữ liệu, Value Object chứa các phương thức tính toán và biến đổi logic.
+---
+### 2. Ví Dụ Cài Đặt Value Object Trong C#
+<details>
+<summary><b>💻 Ví dụ code: Cài đặt Value Object `Color`</b></summary>
+
+```csharp
+public class Color
+{
+    public byte Red { get; }
+    public byte Green { get; }
+    public byte Blue { get; }
+    public Color(byte red, byte green, byte blue)
+    {
+        Red = red;
+        Green = green;
+        Blue = blue;
+    }
+    public static Color FromRGB(byte r, byte g, byte b) => new Color(r, g, b);
+    // Trả về một đối tượng mới hoàn toàn khi biến đổi (Immutability)
+    public Color MixWith(Color other)
+    {
+        return new Color(
+            (byte)((Red + other.Red) / 2),
+            (byte)((Green + other.Green) / 2),
+            (byte)((Blue + other.Blue) / 2)
+        );
+    }
+    // So sánh theo giá trị (Structural Equality)
+    public override bool Equals(object obj)
+    {
+        if (obj is not Color other) return false;
+        return Red == other.Red && Green == other.Green && Blue == other.Blue;
+    }
+    public override int GetHashCode() => HashCode.Combine(Red, Green, Blue);
+    public static bool operator ==(Color left, Color right) => Equals(left, right);
+    public static bool operator !=(Color left, Color right) => !Equals(left, right);
+}
+```
+</details>
+
+---
+## II. Entity (Thực Thể)
+### 1. Khái Niệm & Đặc Điểm Cốt Lõi
+Trái ngược với Value Object, một **Entity** đòi hỏi một trường định danh duy nhất (**ID**) để phân biệt giữa các instance khác nhau trong suốt vòng đời của nó.
+Ví dụ: Đối tượng `Person` đại diện cho một con người. 
+- Dù một người có đổi tên, đổi địa chỉ nhà, thay đổi số điện thoại hay màu tóc, họ vẫn là cùng một người.
+- Định danh `PersonId` (hoặc số CCCD/Passport) xác định duy nhất con người đó.
+Đặc tính của Entity:
+- **Có ID định danh (Unique Identity):** Phân biệt 2 entity dựa vào `entity1.Id == entity2.Id`.
+- **Trạng thái có thể biến đổi (Mutable State):** Thuộc tính của Entity thay đổi theo thời gian thông qua các domain operations.
+- **Có vòng đời (Lifecycle):** Từ khi khởi tạo, biến đổi trạng thái cho đến khi bị đóng hoặc lưu trữ.
+---
+### 2. Ví Dụ Cài Đặt Entity `Person`
+<details>
+<summary><b>💻 Ví dụ code: Entity `Person` chứa thuộc tính là Value Object</b></summary>
+
+```csharp
+public class PersonId
+{
+    public Guid Value { get; }
+    public PersonId(Guid value) => Value = value;
+}
+public class Person
+{
+    public PersonId Id { get; } // Định danh Entity
+    public PersonName Name { get; private set; } // Value Object
+    public Address HomeAddress { get; private set; } // Value Object
+    public Person(PersonId id, PersonName name, Address address)
+    {
+        Id = id ?? throw new ArgumentNullException(nameof(id));
+        Name = name ?? throw new ArgumentNullException(nameof(name));
+        HomeAddress = address ?? throw new ArgumentNullException(nameof(address));
+    }
+    // Hành vi nghiệp vụ làm thay đổi trạng thái của Entity
+    public void ChangeAddress(Address newAddress)
+    {
+        HomeAddress = newAddress ?? throw new ArgumentNullException(nameof(newAddress));
+    }
+}
+```
+</details>
+
+---
+## III. So Sánh & Quy Tắc Thiết Kế Của Senior Architect
+| Tiêu chí | Value Object | Entity |
+| :--- | :--- | :--- |
+| **Định danh (Identity)** | Không có ID. Định danh bằng tập thuộc tính. | Bắt buộc có ID duy nhất (`Guid`, `long`, `Id Object`). |
+| **Tính đột biến (Mutability)** | Bất biến (Immutable). | Có thể thay đổi trạng thái (Mutable). |
+| **So sánh bằng (Equality)** | `Value1.Equals(Value2)` so sánh thuộc tính. | `Entity1.Id == Entity2.Id`. |
+| **Chia sẻ / Sử dụng lại** | Có thể tự do chia sẻ giữa các object mà không lo side-effect. | Không nên chia sẻ trực tiếp entity giữa các Aggregate khác nhau. |
+> **Ghi chú thiết kế Senior Dev:**  
+> Luôn ưu tiên thiết kế các khái niệm trong domain dưới dạng **Value Object** tối đa có thể! Value Object là "vũ khí" tuyệt vời giúp mã nguồn không bị side-effect, vô cùng dễ viết Unit Test và loại bỏ hoàn toàn các lỗi sai lệch trạng thái do tham chiếu bất hợp lệ (aliasing bug).

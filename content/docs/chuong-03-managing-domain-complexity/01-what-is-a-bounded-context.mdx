@@ -1,0 +1,61 @@
+---
+title: "01. Bounded Context là gì?"
+description: "Khám phá giải pháp Bounded Context giúp phân giải các mâu thuẫn mô hình và bảo vệ tính nhất quán của Ubiquitous Language."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Điểm cốt lõi" type="info">
+  **Bounded Context** (Ranh giới nghiệp vụ / Ngữ cảnh khoanh vùng) xác định phạm vi áp dụng thực sự của một **Domain Model** và **Ubiquitous Language**. Thay vì cố gắng tạo ra một mô hình dữ liệu dùng chung cho toàn bộ tập đoàn, DDD chia nhỏ hệ thống thành các Bounded Context độc lập, nơi mỗi thuật ngữ mang một ý nghĩa duy nhất và chính xác tuyệt đối.
+</Callout>
+
+## I. Bài Toán Mô Hình Mâu Thuẫn (Inconsistent Models)
+Hãy xét ví dụ về một công ty kinh doanh telemarketing:
+- **Phòng Marketing**: Chạy các chiến dịch quảng cáo trực tuyến để thu thập thông tin người quan tâm. Đối với họ, `Lead` thuần túy là một thông báo sự kiện (Event notification): *"Có một khách hàng vừa điền email vào form đăng ký"*.
+- **Phòng Sales**: Gọi điện tư vấn và chốt hợp đồng. Đối với họ, `Lead` là một thực thể nghiệp vụ phức tạp kéo dài nhiều tuần/tháng với các trạng thái: `Contacted`, `Qualified`, `Negotiating`, `Closed-Won`, `Closed-Lost`.
+```
+               MÔ HÌNH MẪU THUẪN (INCONSISTENT MODEL)
+                                  │
+          ┌───────────────────────┴───────────────────────┐
+          ▼                                               ▼
+   Marketing Context                               Sales Context
+   - Lead = Chứa Email & Ad Campaign ID            - Lead = Chứa Lịch sử cuộc gọi,
+   - Rất đơn giản, không cần quy trình               Báo giá, Xác suất chốt deal
+```
+### Thảm họa của "Enterprise Data Model"
+Nếu bạn cố xây dựng một bảng `Lead` chung trong cơ sở dữ liệu để phục vụ đồng thời cả hai phòng ban:
+1. **Quá tải nhận thức (Cognitive Load)**: Mã nguồn của phòng Marketing sẽ phải load hàng chục trường dữ liệu thuộc phòng Sales mà họ hoàn toàn không quan tâm.
+2. **Nguy cơ lỗi tính nhất quán**: Khi phòng Sales thay đổi quy trình tư vấn, họ có thể vô tình làm hỏng logic tự động gửi email của phòng Marketing.
+3. **Mô hình bị ô nhiễm**: Theo thời gian, không ai còn hiểu rõ mục đích thực sự của từng trường dữ liệu trong bảng cơ sở dữ liệu nữa.
+---
+## II. Bounded Context Pattern - Giải Pháp Của DDD
+Giải pháp của Domain-Driven Design rất rõ ràng: **Chia nhỏ Ubiquitous Language thành nhiều ngôn ngữ nhỏ hơn, và giới hạn phạm vi áp dụng của từng ngôn ngữ trong một ranh giới khoanh vùng gọi là Bounded Context.**
+```
++-------------------------------------------------------------------------+
+|                              SYSTEM SCOPE                               |
+|                                                                         |
+|  +---------------------------+         +-----------------------------+  |
+|  | Marketing Bounded Context |         |    Sales Bounded Context    |  |
+|  |                           |         |                             |  |
+|  |  [Lead Model]             |         |  [Lead Model]               |  |
+|  |  - Email                  |         |  - Prospect                 |  |
+|  |  - CampaignSource         |         |  - SalesPipeline            |  |
+|  +---------------------------+         +-----------------------------+  |
++-------------------------------------------------------------------------+
+```
+### Định nghĩa lại bản chất Ubiquitous Language
+Ubiquitous Language **không phải là ngôn ngữ toàn cầu (Universal)** áp dụng chung cho toàn công ty.  
+Ngôn ngữ này chỉ mang tính chất **Ubiquitous (Hiện diện ở mọi nơi) TRONG RANH GIỚI Bounded Context của nó**.
+- Ở bên trong `Marketing Bounded Context`, từ `Lead` được hiểu chính xác theo nghĩa của Marketing.
+- Ở bên trong `Sales Bounded Context`, từ `Lead` được hiểu chính xác theo nghĩa của Sales.
+---
+## III. Phạm Vi của Bounded Context (Scope of a Bounded Context)
+Xác định ranh giới Bounded Context là một quyết định **Strategic Design (Thiết kế Chiến lược)** có tính chiến lược cao:
+1. **Ranh giới tự nhiên (Inherent Boundaries)**: Dựa trên sự khác biệt về góc nhìn của các nhóm Domain Expert từ các phòng ban khác nhau trong doanh nghiệp.
+2. **Ranh giới tinh chỉnh (Refined Boundaries)**: Ngay cả khi trong cùng một phòng ban, nếu mô hình quá lớn, chúng ta vẫn có thể chủ động chia nhỏ thành các Bounded Context bé hơn để dễ quản lý và phân công đội ngũ kỹ thuật triển khai.
+<details>
+<summary><b>🔍 Phân tích ví dụ Bản đồ (Map Analogy)</b></summary>
+
+Tương tự việc bạn không thể dùng bản đồ tàu điện ngầm (Subway Map) để lái xe hơi trên đường cao tốc:
+- Mọi mô hình chỉ phát huy giá trị khi nằm đúng ngữ cảnh của nó.
+- Bounded Context chính là ranh giới định nghĩa tính hữu dụng và tính chính xác của mô hình đó.
+</details>

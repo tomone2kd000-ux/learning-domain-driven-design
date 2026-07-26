@@ -1,0 +1,34 @@
+---
+title: "Chương 12: EventStorming"
+description: "Khám phá phương pháp workshop low-tech EventStorming giúp kết nối Domain Expert và Software Engineer để mô hình hóa nghiệp vụ nhanh chóng và xây dựng Ubiquitous Language."
+---
+
+<Callout title="Tóm tắt Chương" type="info">
+Chương này tạm dừng các mô hình thiết kế mã nguồn kỹ thuật để tập trung vào **EventStorming** — một phương pháp workshop tương tác trực tiếp (low-tech) được sáng tạo bởi Alberto Brandolini. EventStorming giúp tập hợp tất cả các bên liên quan (stakeholders) nhằm khai phá miền nghiệp vụ, thu hẹp khoảng cách tri thức, đồng bộ hóa Ubiquitous Language và làm tiền đề cho cả thiết kế chiến lược (Strategic Design) lẫn thiết kế chiến thuật (Tactical Design) trong Domain-Driven Design.
+</Callout>
+
+## I. Tổng quan Chương 12
+Trong phát triển phần mềm, rào cản lớn nhất không phải là cú pháp ngôn ngữ lập trình hay framework, mà chính là **khoảng cách tri thức (Knowledge Gap)** giữa những người hiểu nghiệp vụ (Domain Experts) và những người viết mã nguồn (Software Engineers). 
+EventStorming được thiết kế để giải quyết triệt để rào cản này bằng một hình thức workshop tinh gọn, trực quan và cực kỳ linh hoạt.
+```mermaid
+graph TD
+    A[Domain Experts & Engineers] -->|Tập trung trong 1 không gian| B[EventStorming Workshop]
+    B -->|Bước 1-4: Big Picture| C[Khám phá quy trình & Ubiquitous Language]
+    B -->|Bước 5-8: Business Logic| D[Xác định Commands, Policies, Read Models]
+    B -->|Bước 9-10: DDD Design| E[Bản thiết kế Aggregates & Bounded Contexts]
+```
+---
+## II. Mục tiêu học tập
+Sau khi hoàn thành chương này, bạn sẽ nắm vững:
+1. **Bản chất của EventStorming**: Lý do tại sao một workshop low-tech lại đạt hiệu quả vượt trội hơn so với các buổi họp phân tích tài liệu truyền thống.
+2. **Quy trình EventStorming 10 bước chuẩn chỉnh**: Từ việc xáo trộn các Domain Event đến việc khoanh vùng ranh giới Bounded Contexts.
+3. **Kỹ năng điều phối (Facilitation)**: Cách chuẩn bị nguyên vật liệu, điều phối không gian, giữ năng lượng cho nhóm và xử lý các kịch bản thực tế (kể cả Remote EventStorming).
+4. **Chuyển đổi từ Workshop sang DDD Artifacts**: Cách tận dụng kết quả workshop để tạo nền tảng cho Event-Sourced Domain Model, Aggregates và Context Maps.
+---
+## III. Danh sách bài học
+<Cards>
+  <Card title="01. EventStorming là gì?" href="/docs/chuong-12-eventstorming/01-what-is-eventstorming" />
+  <Card title="02. Quy trình 10 bước EventStorming" href="/docs/chuong-12-eventstorming/02-eventstorming-steps" />
+  <Card title="03. Từ EventStorming đến mô hình DDD" href="/docs/chuong-12-eventstorming/03-from-eventstorming-to-ddd-models" />
+  <Card title="04. Tóm tắt & Bài tập" href="/docs/chuong-12-eventstorming/04-tom-tat" />
+</Cards>

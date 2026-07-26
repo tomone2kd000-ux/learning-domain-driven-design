@@ -1,0 +1,124 @@
+---
+title: "9.2. Outbox Pattern (Mẫu Hộp Thư Xuất Bản Tin Nhắn Tin Cậy)"
+description: "Giải quyết bài toán Dual-Write trong hệ thống phân tán với Outbox Pattern: cơ chế lưu trữ nguyên tử, Polling Publisher, Change Data Capture (CDC) và đảm bảo At-Least-Once Delivery."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt bài học" type="info">
+  **Outbox Pattern** là giải pháp hàng đầu để giải quyết triệt để bài toán xuất bản tin nhắn tin cậy (**Reliable Event Publishing**) trong môi trường phân tán. Mẫu thiết kế này ngăn chặn hiện tượng **Dual-Write** rủi ro bằng cách tận dụng tính nguyên tử (`Atomicity`) của Database Transaction địa phương.
+</Callout>
+
+## I. Vấn Đề Dual-Write Trong Hệ Thống Phân Tán
+Khi một ứng dụng cần thực hiện hai hành động cùng một lúc: **(1) Lưu dữ liệu vào Database** và **(2) Phát sự kiện lên Message Broker (Kafka/RabbitMQ)**, bạn đang đối mặt với bài toán `Dual-Write`.
+```
+┌────────────────────────────────────────────────────────┐
+│                   APPLICATION WORKER                   │
+└──────────────┬──────────────────────────┬──────────────┘
+               │ (Step 1)                 │ (Step 2)
+               │ DB Commit                │ Publish Event
+               ▼                          ▼
+      ┌─────────────────┐        ┌─────────────────┐
+      │   DATABASE      │        │ MESSAGE BROKER  │
+      └─────────────────┘        └─────────────────┘
+```
+### Hai kịch bản sập ứng dụng kinh điển:
+1. **Ghi DB trước, Publish Event sau**: DB commit thành công, nhưng ứng dụng bị sập (`Crash/Out of Memory`) ngay trước khi gửi tin nhắn lên Kafka.
+   - *Hậu quả*: Dữ liệu đã đổi trong DB nhưng không bên nào nhận được sự kiện (Mất mát tin nhắn).
+2. **Publish Event trước, Ghi DB sau**: Ghi tin nhắn lên Kafka thành công, nhưng lệnh commit DB sau đó bị thất bại (`Database Transaction Rollback`).
+   - *Hậu quả*: Các dịch vụ khác nhận được sự kiện "ma" (Phantom Event) về một đơn hàng thực chất chưa từng tồn tại!
+---
+## II. Cơ Chế Hoạt Động Của Outbox Pattern
+**Outbox Pattern** loại bỏ hoàn toàn việc giao tiếp trực tiếp với Message Broker trong luồng xử lý chính. Thay vào đó, nó đưa thông điệp sự kiện vào một bảng tạm gọi là **Outbox Table** nằm trong cùng Database của ứng dụng.
+```
+┌──────────────────────────────────────────────────────────────────┐
+│                      APPLICATION TRANSACTION                     │
+│                                                                  │
+│  UPDATE Orders SET status = 'PAID' WHERE id = 101;                │
+│  INSERT INTO Outbox (id, aggregate_type, payload) VALUES (...);  │
+└──────────────────────────────────────────────────────────────────┘
+                                │ (Atomic Commit)
+                                ▼
+                       ┌──────────────────┐
+                       │   DATABASE DB    │
+                       │ ┌──────────────┐ │
+                       │ │ Orders Table │ │
+                       │ ├──────────────┤ │
+                       │ │ Outbox Table │ │
+                       │ └──────────────┘ │
+                       └────────┬─────────┘
+                                │ (Read Outbox)
+                                ▼
+                       ┌──────────────────┐
+                       │ OUTBOX PUBLISHER │
+                       └────────┬─────────┘
+                                │ (Publish)
+                                ▼
+                       ┌──────────────────┐
+                       │  MESSAGE BROKER  │
+                       └──────────────────┘
+```
+### Các bước thực thi:
+1. **Ghi Nguyên Tử (Atomic Write)**: Khi xử lý một Use Case, ứng dụng mở một DB Transaction. Nó vừa lưu trạng thái mới của Aggregate vào các bảng nghiệp vụ, vừa ghi một hàng chứa nội dung `Integration Event` vào bảng `Outbox`.
+2. **Commit Transaction**: Cả dữ liệu nghiệp vụ và thông điệp Outbox cùng được commit thành công 100% hoặc rollback 100%.
+3. **Phát Xuất Sự Kiện (Outbox Publisher)**: Một quy trình chạy ngầm (`Background Worker`) sẽ quét bảng `Outbox`, đẩy các thông điệp chưa xử lý lên Message Broker.
+4. **Đánh Dấu Hoàn Thành**: Sau khi Message Broker xác nhận đã nhận tin (`ACK`), Worker đánh dấu hàng đó là `Processed` hoặc xóa khỏi bảng Outbox.
+---
+## III. Các Chiến Lược Triển Khai Outbox Publisher
+Có 2 phương pháp phổ biến để xây dựng bộ xuất bản tin nhắn từ Outbox:
+### 1. Polling Publisher (Worker Quét Định Kỳ)
+- **Cơ chế**: Một Background Task (như Quartz, Hangfire, Cron Job) thực hiện câu lệnh SQL `SELECT * FROM Outbox WHERE processed_at IS NULL ORDER BY created_at LIMIT 100` định kỳ (ví dụ mỗi 500ms).
+- **Ưu điểm**: Cực kỳ đơn giản, dễ cài đặt và không phụ thuộc vào công nghệ Database cụ thể.
+- **Nhược điểm**: Tạo tải truy vấn định kỳ lên Database; có thể bị tranh chấp khóa (Lock Contention) nếu có nhiều instances worker cùng chạy.
+### 2. Change Data Capture - CDC (Bắt sự kiện thay đổi dữ liệu)
+- **Cơ chế**: Sử dụng các công cụ chuyên dụng (như **Debezium**) để đọc trực tiếp Transaction Log của Database (như PostgreSQL `WAL` - Write-Ahead Logging hay MySQL `Binlog`). Khi có hàng mới chèn vào bảng Outbox, CDC tool sẽ tự động đẩy tin nhắn lên Kafka lập tức.
+- **Ưu điểm**: Độ trễ cực thấp (gần như thời gian thực), không gây tải truy vấn SQL lên Database.
+- **Nhược điểm**: Đòi hỏi thiết lập hạ tầng phức tạp hơn.
+---
+## IV. Đảm Bảo At-Least-Once Delivery Và Tính Kháng Trùng (Idempotency)
+Outbox Pattern đảm bảo cơ chế **At-Least-Once Delivery** (Tin nhắn chắc chắn được gửi đi ít nhất một lần).
+Do sự cố mạng hoặc crash ngầm, Worker có thể đã gửi tin nhắn tới Broker nhưng bị sập trước khi kịp cập nhật `processed_at = true` vào Outbox DB. Khi Worker khởi chạy lại, nó sẽ **gửi lại** tin nhắn đó lần thứ hai.
+> [!IMPORTANT]
+> Vì tin nhắn có thể bị gửi lặp lại, tất cả các bên tiêu thụ (`Subscribers`) **BẮT BUỘC** phải xử lý tính kháng trùng lặp (**Idempotent Consumer**). Subscriber phải lưu lại `eventId` đã xử lý để bỏ qua các tin nhắn trùng lặp.
+---
+<details>
+<summary><b>🔍 Minh họa Schema Bảng Outbox & Code Handler (Bấm để xem)</b></summary>
+
+### 1. Schema Bảng Outbox (PostgreSQL)
+```sql
+CREATE TABLE outbox_messages (
+    id UUID PRIMARY KEY,
+    aggregate_type VARCHAR(255) NOT NULL,
+    aggregate_id VARCHAR(255) NOT NULL,
+    type VARCHAR(255) NOT NULL,
+    payload JSONB NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    processed_at TIMESTAMP WITH TIME ZONE NULL
+);
+CREATE INDEX idx_outbox_unprocessed ON outbox_messages(created_at) WHERE processed_at IS NULL;
+```
+### 2. Code Polling Worker trong C# / .NET
+```csharp
+public class OutboxPublisherWorker : BackgroundService
+{
+    private readonly IDbConnectionFactory _dbFactory;
+    private readonly IMessageBus _messageBus;
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            using var connection = _dbFactory.CreateConnection();
+            var messages = await connection.QueryAsync<OutboxMessage>(
+                "SELECT * FROM outbox_messages WHERE processed_at IS NULL ORDER BY created_at LIMIT 50 FOR UPDATE SKIP LOCKED");
+            foreach (var message in messages)
+            {
+                await _messageBus.PublishAsync(message.Type, message.Payload);
+                await connection.ExecuteAsync(
+                    "UPDATE outbox_messages SET processed_at = @Now WHERE id = @Id",
+                    new { Now = DateTime.UtcNow, message.Id });
+            }
+            await Task.Delay(1000, stoppingToken);
+        }
+    }
+}
+```
+</details>

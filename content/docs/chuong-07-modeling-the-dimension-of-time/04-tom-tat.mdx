@@ -1,0 +1,68 @@
+---
+title: "Tóm Tắt & Bài Tập Củng Cố Chương 7"
+description: "Tổng kết toàn bộ kiến thức về Event Sourcing, chiều thời gian trong domain model và bộ câu hỏi củng cố tư duy."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt bài học" type="info">
+  Bài học này tổng kết các kiến thức trọng tâm của **Chương 7: Mô Hình Hóa Chiều Thời Gian**, đồng thời cung cấp các bài tập trắc nghiệm và tình huống thực tế để kiểm tra mức độ nắm bắt tư duy kiến trúc **Event Sourcing**.
+</Callout>
+
+## I. Tổng Kết Các Điểm Cốt Lõi
+1. **Event-Sourced Domain Model:** 
+   - Sử dụng chuỗi sự kiện bất biến làm **Source of Truth** thay vì ghi đè trạng thái tĩnh.
+   - Trạng thái Aggregate được tái dựng qua công thức: `State = InitialState + Sum(Events)`.
+2. **4 Bước xử lý thao tác:**
+   - (1) Fetch events ──► (2) Replay & Reconstitute State ──► (3) Execute Command & Validate Invariants ──► (4) Append New Events.
+3. **Các Khối Dựng Hệ Sinh Thái:**
+   - **Event Store:** Cơ sở dữ liệu Append-only hỗ trợ kiểm soát phiên bản lạc quan.
+   - **Projections:** Tách biệt mô hình đọc (Read Models) cho Search / Analytics.
+   - **Snapshots:** Bản chụp trạng thái giúp duy trì hiệu năng `O(1)`.
+   - **Forgettable Payload Pattern:** Mã hóa PII để đáp ứng quy định GDPR.
+4. **Ưu điểm chính:** Du hành thời gian (Time traveling), Audit log 100% chính xác, thấu hiểu sâu sắc quy trình nghiệp vụ.
+---
+## II. Bài Tập Củng Cố Kiến Thức (Exercises)
+<details>
+<summary><b>❓ Câu 1: Phát biểu nào sau đây là ĐÚNG về mối quan hệ giữa Domain Event và Value Object?</b></summary>
+
+A. Domain Event sử dụng Value Object để mô tả chi tiết các thông tin dữ liệu về những gì đã xảy ra trong domain.  
+B. Value Object chứa đựng và quản lý danh sách các Domain Event.  
+C. Domain Event và Value Object là hai thuật ngữ hoàn toàn giống nhau.  
+D. Domain Event không thể chứa Value Object bên trong payload của nó.  
+> **Đáp án đúng: A**  
+> **Giải thích:** Domain Event đại diện cho một sự kiện đã xảy ra trong quá khứ. Dữ liệu đính kèm bên trong payload của Domain Event thường được mô hình hóa bằng các **Value Object** bất biến (như `Money`, `Address`, `CustomerId`...) để đảm bảo tính chính xác và tự bảo vệ tính hợp lệ của dữ liệu.
+</details>
+
+<details>
+<summary><b>❓ Câu 2: Khi một Aggregate trong Event Store tích lũy hàng chục ngàn sự kiện, giải pháp nào là tối ưu nhất để tránh giảm hiệu năng khi tái dựng trạng thái?</b></summary>
+
+A. Xóa bớt các sự kiện cũ trong Event Store.  
+B. Áp dụng kỹ thuật Snapshotting để lưu bản chụp trạng thái định kỳ.  
+C. Chuyển sang sử dụng Transaction Script.  
+D. Gộp tất cả các sự kiện cũ thành một câu lệnh SQL UPDATE.  
+> **Đáp án đúng: B**  
+> **Giải thích:** Event Store là Append-only không được phép xóa sự kiện. **Snapshotting** cho phép chụp lại trạng thái Aggregate tại các mốc phiên bản nhất định, giúp quá trình khôi phục chỉ cần nạp Snapshot mới nhất và replay một số lượng rất ít sự kiện phát sinh sau đó.
+</details>
+
+<details>
+<summary><b>❓ Câu 3: Để tuân thủ quyền được quên (Right to be Forgotten) theo luật GDPR trong một hệ thống Event Sourcing append-only, kỹ thuật nào sau đây được khuyến nghị?</b></summary>
+
+A. Chạy lệnh SQL DELETE trực tiếp trên Event Store.  
+B. Forgettable Payload Pattern (Mã hóa PII và xóa Encryption Key tương ứng).  
+C. Sửa file log trên server.  
+D. Bỏ qua yêu cầu GDPR vì Event Store không cho phép xóa.  
+> **Đáp án đúng: B**  
+> **Giải thích:** Kỹ thuật **Forgettable Payload Pattern** (Cryptographic Shredding) mã hóa thông tin PII bằng khóa riêng của từng User. Khi cần xóa dữ liệu theo GDPR, hệ thống chỉ cần tiêu hủy khóa mã hóa đó, khiến dữ liệu cá nhân trong Event Store trở thành dữ liệu nhiễu không thể giải mã.
+</details>
+
+<details>
+<summary><b>❓ Câu 4: Khi nào bạn NÊN chọn Event-Sourced Domain Model (Chương 7) thay vì State-Based Domain Model (Chương 6)?</b></summary>
+
+> **Gợi ý phân tích của Senior Architect:**  
+> Bạn nên chọn **Event Sourcing** khi:
+> 1. Nghiệp vụ có yêu cầu bắt buộc về **Audit Log chính xác 100%** không thể tranh cãi (như hệ thống ngân hàng, ví điện tử, quản lý giao dịch chứng khoán, bảo hiểm).
+> 2. Doanh nghiệp cần phân tích hành vi lịch sử theo chiều thời gian để đưa ra các mô hình dự báo hoặc tối ưu quy trình kinh doanh.
+> 3. Hệ thống đòi hỏi khả năng du hành thời gian (Time traveling) và khôi phục trạng thái linh hoạt.
+> 
+> Ngược lại, nếu domain chỉ cần biết trạng thái hiện tại và việc triển khai CQRS/Event Store gây tốn kém chi phí không cần thiết, hãy trung thành với **State-Based Domain Model** ở Chương 6.
+</details>

@@ -1,0 +1,66 @@
+---
+title: "03. Domain Model & Glossary"
+description: "Bản chất của Mô hình nghiệp vụ (Domain Model), các công cụ quản lý Glossary và kiểm thử Gherkin."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Điểm cốt lõi" type="info">
+  Một **Domain Model** không phải là bản chụp chính xác 100% thế giới thực, mà là một **sự trừu tượng hóa có mục đích** nhằm giải quyết bài toán nghiệp vụ cụ thể. Để duy trì mô hình này, đội ngũ phát triển cần sử dụng các công cụ như **Glossary** (Từ điển thuật ngữ) và **BDD / Gherkin executable tests**.
+</Callout>
+
+## I. Khái Niệm "Model" Trong Domain-Driven Design
+### Định nghĩa Mô hình (Domain Model)
+Theo chuyên gia kiến trúc phần mềm **Rebecca Wirfs-Brock**:
+> *"A model is a simplified representation of a thing or phenomenon that intentionally emphasizes certain aspects while ignoring others. Abstraction with a specific use in mind."*  
+> *(Mô hình là sự biểu diễn đơn giản hóa của một đối tượng hoặc hiện tượng, cố tình nhấn mạnh vào một số khía cạnh nhất định và bỏ qua những khía cạnh khác. Đó là sự trừu tượng hóa phục vụ cho một mục đích sử dụng cụ thể.)*
+```
+                     THẾ GIỚI THỰC (REAL WORLD)
+                     Thành phố với hàng triệu chi tiết
+                                   │
+          ┌────────────────────────┼────────────────────────┐
+          │ (Mục đích 1: Đi tàu)   │ (Mục đích 2: Lái xe)   │ (Mục đích 3: Du lịch)
+          ▼                        ▼                        ▼
+   Subway Map               Road Map                 Terrain Map
+   (Chỉ hiển thị ga         (Hiển thị đường          (Hiển thị độ cao,
+    tàu & tuyến chạy)        xá & nút giao)           núi sông)
+```
+Ví dụ trực quan nhất là **Bản đồ**:
+- Bản đồ tàu điện ngầm (Subway Map) bỏ qua hình dáng thực tế của các con đường hay tòa nhà. Nó chỉ tập trung vào vị trí các ga tàu và tuyến kết nối.
+- Bản đồ giao thông (Road Map) tập trung vào các nút giao và tuyến đường cho ô tô.
+- Bản đồ địa hình (Terrain Map) lại tập trung vào độ cao và đặc điểm địa lý.
+**Bài học cho Software Engineer**: Đừng cố gắng tạo ra một "Mega Data Model" ôm đồm tất cả thông tin của doanh nghiệp. Hãy tạo các mô hình vừa đủ đơn giản để giải quyết đúng bài toán nghiệp vụ hiện tại.
+---
+## II. Các Công Cụ Xây Dựng & Bảo Trì Ubiquitous Language
+Để Ubiquitous Language không chỉ dừng lại ở lời nói, đội ngũ phát triển cần ghi nhận và duy trì ngôn ngữ này thông qua hai công cụ cốt lõi:
+### 1. Wiki Glossary (Từ điển Thuật ngữ)
+Một trang Wiki hoặc tệp Markdown lưu trữ danh sách các thuật ngữ và định nghĩa nghiệp vụ chuẩn xác.
+- **Nguyên tắc nỗ lực chung (Shared Effort)**: Mọi thành viên trong dự án (Dev, QA, BA, Domain Expert) đều có quyền và nghĩa vụ cập nhật Glossary khi phát hiện thuật ngữ mới hoặc định nghĩa thay đổi.
+- **Tránh nút thắt quản trị tập trung (Centralized Bottleneck)**: Đừng biến việc cập nhật Glossary thành nhiệm vụ độc quyền của riêng Tech Lead hay Architect.
+### 2. Gherkin / BDD (Behavior-Driven Development)
+Sử dụng cú pháp `Given-When-Then` để viết kịch bản kiểm thử có thể thực thi (executable test specifications) bằng chính Ubiquitous Language.
+```gherkin
+Feature: Phân bổ Creative vào Campaign
+  Scenario: Tự động từ chối Creative không đủ tiêu chuẩn
+    Given một Advertising Campaign đang ở trạng thái Active
+    And Placement "Banner Homepage" yêu cầu kích thước 728x90
+    When nhà quảng cáo tải lên một Creative Material có kích thước 300x250
+    Then hệ thống phải từ chối Creative này
+    And hiển thị thông báo lỗi "Kích thước Creative không phù hợp với Placement"
+```
+Kịch bản trên đóng vai trò song song: vừa là **tài liệu sống (Living Documentation)** cho phía kinh doanh đối soát, vừa là **bộ test tự động (Automated Test)** chạy trong CI/CD pipeline của kỹ sư phần mềm.
+---
+## III. Tiến Hóa Ngôn Ngữ Trong Các Dự Án Lâu Năm (Brownfield Projects)
+Trong các dự án lâu năm (Brownfield), ngôn ngữ ban đầu thường rất hỗn loạn và lấp đầy các từ ngữ kỹ thuật (như tên bảng DB `tbl_usr_acc_v2`).
+### Chiến lược cải tiến:
+1. **Kiên nhẫn**: Thay đổi thói quen giao tiếp của một tổ chức cần thời gian.
+2. **Bắt đầu từ Mã nguồn & Tài liệu**: Đảm bảo thuật ngữ chuẩn được áp dụng ngay lập tức vào code mới refactor, tên class, tài liệu OpenAPI và BDD tests.
+3. **Mô hình hóa tiếng Anh cho Dự án Quốc tế**: Nếu doanh nghiệp không sử dụng tiếng Anh, hãy cố gắng áp dụng các **danh từ tiếng Anh (English Nouns)** chuẩn cho các Entity chính trong code để duy trì tính nhất quán (naming convention).
+<details>
+<summary><b>🔍 Bài học kinh nghiệm: Tiến hóa Ubiquitous Language theo thời gian</b></summary>
+
+Ubiquitous Language không bao giờ đóng băng. Khi dự án phát triển, tri thức nghiệp vụ của bạn sẽ ngày càng sâu sắc hơn.
+Ví dụ:  
+- Ban đầu: Đội ngũ gọi chung tất cả đối tượng là `User`.
+- Sau 3 tháng đào sâu nghiệp vụ: Đội ngũ nhận ra `User` chia làm 3 mô hình hoàn toàn khác biệt: `ProspectiveBuyer`, `VerifiedMerchant`, và `SupportAgent`.
+Khi có bước ngoặt hiểu biết (Breakthrough) này, bạn phải kiên quyết refactor lại cả Ubiquitous Language lẫn mã nguồn tương ứng.
+</details>

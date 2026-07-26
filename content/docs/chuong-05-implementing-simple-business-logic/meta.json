@@ -1,0 +1,10 @@
+{
+  "title": "Chương 5: Implementing Simple Business Logic",
+  "pages": [
+    "index",
+    "01-transaction-script",
+    "02-active-record",
+    "03-when-to-use-simple-patterns",
+    "04-tom-tat"
+  ]
+}

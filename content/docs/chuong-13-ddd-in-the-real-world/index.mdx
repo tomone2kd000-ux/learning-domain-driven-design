@@ -1,0 +1,34 @@
+---
+title: "Chương 13: Domain-Driven Design trong Thế giới Thực"
+description: "Hướng dẫn thực chiến áp dụng DDD vào các dự án Brownfield, giải quyết nợ kỹ thuật, triển khai Strangler Fig Pattern và áp dụng Pragmatic DDD."
+---
+
+<Callout title="Tóm tắt Chương" type="info">
+Nhiều lập trình viên lầm tưởng DDD chỉ áp dụng được trong các dự án làm mới hoàn hảo (**Greenfield**). Thực tế, những dự án thu được giá trị cao nhất từ DDD lại là các dự án cũ (**Brownfield**) — nơi chứa đầy nợ kỹ thuật, kiến trúc hỗn loạn và tri thức bị phân tán. Chương này cung cấp các chiến lược thực chiến để áp dụng DDD vào thế giới thực một cách thực dụng và hiệu quả nhất.
+</Callout>
+
+## I. Tổng quan Chương 13
+Thực tế ngành phần mềm không giống như môi trường phòng thí nghiệm. Chúng ta hiếm khi được làm dự án mới tinh với đội ngũ toàn các cao thủ DDD. Phần lớn thời gian sự nghiệp của một Senior Developer / Architect được dành để chiến đấu với các hệ thống **Brownfield** (Đống bùn lầy code / Big Ball of Mud), nơi thiết kế bị thoái hóa theo thời gian và việc thay đổi mã nguồn giống như đi trên bãi mìn.
+```mermaid
+graph TD
+    A[Hệ thống Brownfield / Monolith cũ] --> B[Phân tích chiến lược Strategic Analysis]
+    B --> C[Xác định Subdomains & Đánh giá Architecture]
+    C --> D[Chiến lược Hiện đại hóa Modernization Strategy]
+    D -->|Chiến lược| E[Strangler Fig Pattern & ACL]
+    D -->|Văn hóa| F[Pragmatic & Undercover DDD]
+```
+---
+## II. Mục tiêu học tập
+Sau khi hoàn thành chương này, bạn sẽ nắm vững:
+1. **Phân tích chiến lược hệ thống cũ**: Cách đánh giá mô hình nghiệp vụ, phân loại Subdomains và soi rọi các lỗ hổng kiến trúc hiện tại.
+2. **Chiến lược hiện đại hóa (Modernization Strategy)**: Sử dụng **Strangler Fig Pattern**, **Anticorruption Layer (ACL)** và **Open-Host Service (OHS)** để từng bước tách nhỏ Monolith mà không làm gián đoạn hoạt động nghiệp vụ.
+3. **Tái cấu trúc thiết kế chiến thuật**: Biết khi nào và làm thế nào để chuyển đổi từ Transaction Script / Active Record sang Domain Model hoặc Event-Sourced Model.
+4. **DDD Thực dụng & Ngầm (Undercover DDD)**: Kỹ năng thuyết phục ban lãnh đạo hoặc âm thầm áp dụng các giá trị cốt lõi của DDD ngay cả khi tổ chức chưa sẵn sàng cho việc chuyển đổi quy mô lớn.
+---
+## III. Danh sách bài học
+<Cards>
+  <Card title="01. Thách thức trong dự án Brownfield" href="/docs/chuong-13-ddd-in-the-real-world/01-brownfield-projects-challenges" />
+  <Card title="02. Chiến lược Strangler Fig Pattern" href="/docs/chuong-13-ddd-in-the-real-world/02-strangler-fig-pattern" />
+  <Card title="03. Khía cạnh Tổ chức & Con người" href="/docs/chuong-13-ddd-in-the-real-world/03-organizational-and-team-aspects" />
+  <Card title="04. Tóm tắt & Bài tập" href="/docs/chuong-13-ddd-in-the-real-world/04-tom-tat" />
+</Cards>

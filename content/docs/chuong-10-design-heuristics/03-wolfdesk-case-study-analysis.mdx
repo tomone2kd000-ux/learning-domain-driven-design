@@ -1,0 +1,94 @@
+---
+title: "10.3. WolfDesk Case Study Analysis (Ca Nghiên Cứu Thực Tế WolfDesk)"
+description: "Phân tích ca nghiên cứu thực tế WolfDesk: áp dụng toàn bộ Design Heuristics để phân loại Subdomain, chọn Business Logic & Architecture cho hệ thống Helpdesk."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt bài học" type="info">
+  Bài học này đưa các lý thuyết về **Design Heuristics** vào một ca nghiên cứu thực tế điển hình: **Hệ thống Quản lý Yêu cầu Hỗ trợ WolfDesk (Helpdesk Ticketing System)**. Bạn sẽ theo chân Senior Architect phân tích từng Subdomain và đưa ra quyết định thiết kế tối ưu cho toàn bộ hệ thống.
+</Callout>
+
+## I. Giới Thiệu Ca Nghiên Cứu WolfDesk
+**WolfDesk** là một công ty khởi nghiệp phần mềm SaaS cung cấp giải pháp Quản lý Yêu cầu Hỗ trợ Khách hàng (Helpdesk Ticketing System) cho các doanh nghiệp vừa và lớn.
+### Điểm khác biệt cạnh tranh (Value Proposition):
+- Tự động hóa phân công Ticket thông minh dựa trên bộ kỹ năng và tải công việc của hỗ trợ viên (**Skill-based Automatic Routing**).
+- Cam kết thỏa thuận mức dịch vụ (**SLA - Service Level Agreement**) khắt khe với cơ chế tự động leo thang (**Automatic Escalation Rule**) khi ticket quá hạn.
+- Tính toán chi phí dịch vụ hỗ trợ theo thời gian thực dựa trên độ phức tạp và thời gian xử lý.
+```
+┌────────────────────────────────────────────────────────────────────────┐
+│                        HỆ THỐNG WOLFDESK SAAS                          │
+├────────────────────────────────────────────────────────────────────────┤
+│ ┌────────────────────────┐ ┌───────────────────┐ ┌───────────────────┐ │
+│ │ Ticket Management      │ │ Customer Mgmt     │ │ Billing & Invoice │ │
+│ │ (Core Subdomain)       │ │ (Supporting)      │ │ (Generic)         │ │
+│ └────────────────────────┘ └───────────────────┘ └───────────────────┘ │
+└────────────────────────────────────────────────────────────────────────┘
+```
+---
+## II. Phân Tách Subdomain & Áp Dụng Design Heuristics
+Chúng ta sẽ lần lượt phân tích 3 miền chức năng chính của WolfDesk:
+### 1. Ticket Management Subdomain (Miền Quản Lý Ticket)
+#### a. Phân tích loại Subdomain:
+- Đây là **Core Subdomain** của WolfDesk. Toàn bộ mô hình nghiệp vụ và lợi thế cạnh tranh phụ thuộc vào khả năng định tuyến Ticket chính xác, đảm bảo SLA khắt khe và leo thang sự cố tự động.
+#### b. Đặc điểm quy tắc nghiệp vụ:
+- Các quy tắc ràng buộc `Invariants` cực kỳ phức tạp: Một Ticket không thể chuyển sang trạng thái `Resolved` nếu chưa có phản hồi từ Hỗ trợ viên; thời gian phản hồi SLA bị đóng băng khi Ticket chờ thông tin từ khách hàng (`Pending Customer`); tự động trigger thông báo leo thang cho Quản lý khi sắp quá hạn SLA 15 phút.
+#### c. Quyết định Thiết kế (Architectural Decisions):
+- **Business Logic Pattern**: `Domain Model` (hoặc `Event-Sourced Domain Model` để theo dõi toàn bộ lịch sử biến đổi của Ticket).
+- **Architectural Pattern**: `Ports & Adapters` (hoặc `CQRS` nếu dùng Event Sourcing để tách biệt luồng ghi Ticket và luồng hiển thị Dashboard của hỗ trợ viên).
+- **Testing Strategy**: **Unit Testing Pyramid** — Viết Unit Test phủ 100% các kịch bản tính toán thời gian SLA và chuyển đổi trạng thái của `Ticket` Aggregate.
+---
+### 2. Customer Management Subdomain (Miền Quản Lý Khách Hàng)
+#### a. Phân tích loại Subdomain:
+- Đây là **Supporting Subdomain**. Nó đóng vai trò lưu trữ thông tin công ty, danh sách liên hệ người dùng, hợp đồng dịch vụ để hỗ trợ cho việc xử lý Ticket.
+#### b. Đặc điểm quy tắc nghiệp vụ:
+- Logic chủ yếu là các thao tác CRUD dữ liệu cơ bản: Thêm khách hàng mới, cập nhật danh sách email liên hệ, xem lịch sử công ty. Không có các ràng buộc nghiệp vụ phức tạp.
+#### c. Quyết định Thiết kế (Architectural Decisions):
+- **Business Logic Pattern**: `Active Record` hoặc `Transaction Script`.
+- **Architectural Pattern**: `Layered Architecture` (3-Tier Classic).
+- **Testing Strategy**: **Integration Testing Focus** — Kiểm thử trực tiếp các thao tác CRUD và truy vấn Database.
+---
+### 3. Billing & Invoicing Subdomain (Miền Thanh Toán & Hóa Đơn)
+#### a. Phân tích loại Subdomain:
+- Đây là **Generic Subdomain**. Mọi công ty SaaS đều cần tính tiền và xuất hóa đơn, việc tự viết một hệ thống Billing từ đầu không tạo ra bất kỳ lợi thế cạnh tranh nào cho WolfDesk.
+#### b. Quyết định Thiết kế (Architectural Decisions):
+- **Giải pháp tối ưu**: Tích hợp giải pháp SaaS bên thứ ba có sẵn (như **Stripe Billing** hoặc **Chargebee**).
+- **Phần code tích hợp nội bộ**: Dùng `Transaction Script` kết hợp `Layered Architecture` để xử lý các Webhook thông báo thanh toán thành công từ Stripe.
+---
+## III. Bảng Tổng Hợp Kiến Trúc WolfDesk System
+| Subdomain | Loại Subdomain | Business Logic Pattern | Architectural Pattern | Testing Strategy |
+| :--- | :--- | :--- | :--- | :--- |
+| **Ticket Management** | **Core** | `Domain Model` / `Event Sourcing` | `Ports & Adapters` / `CQRS` | Unit Test Focus (Aggregates & SLA) |
+| **Customer Management** | **Supporting** | `Active Record` | `Layered Architecture` | Integration Test Focus (DB CRUD) |
+| **Billing & Invoicing** | **Generic** | Integration với Stripe (SaaS) | `Layered Architecture` (Adapters) | Integration Test (Webhooks) |
+---
+<details>
+<summary><b>🔍 Phân tích chi tiết: Thiết kế Ticket Aggregate cho Core Subdomain WolfDesk (Bấm để xem)</b></summary>
+
+```typescript
+// Core Domain: Ticket Aggregate Root với quy tắc Invariant SLA chặt chẽ
+export class Ticket {
+  private id: TicketId;
+  private status: TicketStatus;
+  private priority: TicketPriority;
+  private assignedAgentId?: AgentId;
+  private slaDeadline: Date;
+  private isEscalated: boolean = false;
+  public assignToAgent(agent: Agent, currentSkills: Skill[]): void {
+    if (this.status === TicketStatus.Closed) {
+      throw new DomainException("Cannot assign closed ticket.");
+    }
+    if (!agent.hasSkills(currentSkills)) {
+      throw new DomainException("Agent lacks required skills for this ticket.");
+    }
+    this.assignedAgentId = agent.id;
+    this.status = TicketStatus.InProgress;
+  }
+  public checkSlaEscalation(now: Date): void {
+    if (!this.isEscalated && now > this.slaDeadline && this.status !== TicketStatus.Resolved) {
+      this.isEscalated = true;
+      this.addDomainEvent(new TicketEscalatedDomainEvent(this.id, this.assignedAgentId, now));
+    }
+  }
+}
+```
+</details>

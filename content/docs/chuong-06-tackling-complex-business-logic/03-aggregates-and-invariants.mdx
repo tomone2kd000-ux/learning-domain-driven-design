@@ -1,0 +1,92 @@
+---
+title: "Aggregates, Consistency Boundaries và Invariants"
+description: "Phân tích khái niệm Aggregate, Aggregate Root, bảo vệ ràng buộc toàn vẹn Invariants và quản lý khóa lạc quan."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Tóm tắt bài học" type="info">
+  **Aggregate** là mẫu thiết kế trung tâm trong Tactical DDD. Nó là một cây phân cấp các Entity và Value Object nằm trong cùng một **ranh giới giao dịch (transactional boundary)** nhằm đảm bảo tất cả các quy tắc nghiệp vụ (**Invariants**) luôn luôn được bảo vệ tuyệt đối trước mọi thao tác thay đổi dữ liệu.
+</Callout>
+
+## I. Khái Niệm Aggregate & Invariant
+Trong một hệ thống nghiệp vụ phức tạp, các thuộc tính và entity thường có mối quan hệ phụ thuộc lẫn nhau thông qua các **Invariants** (Ràng buộc toàn vẹn nghiệp vụ).
+> **Invariant là gì?**  
+> Invariant là một quy tắc nghiệp vụ bắt buộc phải luôn luôn đúng tại mọi thời điểm trong suốt vòng đời của ứng dụng.  
+> *Ví dụ:* "Số lượng tin nhắn của Ticket không được vượt quá 100", hoặc "Ticket đã bị Escalate tuyệt đối không bao giờ được phép tự động đóng bởi hệ thống hay đóng bởi Support Agent."
+Nếu cho phép các thành phần bên ngoài truy cập và sửa đổi trực tiếp các thuộc tính bên trong, các Invariant sẽ bị phá vỡ. **Aggregate** ra đời để giải quyết triệt để bài toán này.
+```mermaid
+graph TD
+    subgraph Aggregate Boundary [Ticket Aggregate Boundary]
+        AR[Ticket Aggregate Root] --> M1[Message 1 Entity]
+        AR --> M2[Message 2 Entity]
+        AR --> ES[EscalationState Value Object]
+    end
+    External[External Service / Controller] -->|Only Allowed to Call| AR
+    External -.->|FORBIDDEN Direct Access| M1
+```
+---
+## II. Aggregate Root (Thực Thể Gốc)
+Trong một Aggregate, một Entity đóng vai trò là điểm cổng duy nhất giao tiếp với bên ngoài, được gọi là **Aggregate Root**.
+### Quy tắc tương tác với Aggregate Root:
+1. **Ranh giới bảo mật:** Thế giới bên ngoài tuyệt đối không được tham chiếu trực tiếp đến bất kỳ Entity nội bộ nào bên trong Aggregate (ví dụ: không được truy cập trực tiếp `Message` entity), ngoại trừ Aggregate Root (`Ticket`).
+2. **Ủy quyền thao tác:** Mọi lệnh thay đổi trạng thái phải được gửi đến Aggregate Root. Root chịu trách nhiệm kiểm tra tính hợp lệ của Invariants trước khi cập nhật dữ liệu nội bộ.
+3. **Tham chiếu giữa các Aggregate:** Các Aggregate khác nhau chỉ được phép tham chiếu đến nhau bằng **ID của Aggregate Root** (`UserId`, `CustomerId`), không tham chiếu trực tiếp bằng biến đối tượng.
+---
+## III. Quy Tắc Vàng Về Ranh Giới Giao Dịch (Transactional Boundary)
+Eric Evans đưa ra một quy tắc cốt lõi trong Tactical DDD:
+> **Quy tắc vàng:**  
+> **Trong một Database Transaction, chỉ được phép sửa đổi trạng thái của DUY NHẤT MỘT thể hiện Aggregate!**
+Nếu Use Case của bạn yêu cầu sửa đổi nhiều Aggregate, **đừng** cập nhật tất cả chúng trong cùng một Database Transaction duy nhất. Thay vào đó, hãy cập nhật duy nhất Aggregate chính, phát ra một **Domain Event**, và cập nhật các Aggregate còn lại một cách bất đồng bộ (**Eventual Consistency**).
+<details>
+<summary><b>💻 Ví dụ code: Cài đặt Ticket Aggregate Root bảo vệ Invariant</b></summary>
+
+```csharp
+public class Ticket
+{
+    public TicketId Id { get; }
+    private UserId _customerId;
+    private UserId _assignedAgentId;
+    private TicketStatus _status;
+    private readonly List<Message> _messages = new();
+    // Thuộc tính phục vụ Optimistic Concurrency Control
+    public int Version { get; private set; }
+    // Private constructor đảm bảo chỉ tạo qua Factory / Method
+    private Ticket() { }
+    public void AddMessage(UserId senderId, string body)
+    {
+        // 1. Kiểm tra Invariant
+        if (_status == TicketStatus.Closed)
+            throw new InvalidOperationException("Không thể thêm tin nhắn vào Ticket đã đóng!");
+        // 2. Thao tác nội bộ
+        var message = new Message(Guid.NewGuid(), senderId, body, DateTime.UtcNow);
+        _messages.Add(message);
+        // 3. Ghi nhận Domain Event
+        AddDomainEvent(new MessageAddedEvent(this.Id, message.Id, senderId));
+    }
+    public void Escalate(UserId requestedBy, Reason reason)
+    {
+        if (_status == TicketStatus.Escalated) return;
+        _status = TicketStatus.Escalated;
+        AddDomainEvent(new TicketEscalatedEvent(this.Id, requestedBy, reason));
+    }
+}
+```
+</details>
+
+---
+## IV. Xử Lý Tranh Chấp Đồng Thời (Optimistic Concurrency Control)
+Vì Aggregate là ranh giới giao dịch, việc nhiều request đồng thời chỉnh sửa cùng một Aggregate sẽ gây ra xung đột trạng thái. DDD áp dụng kỹ thuật **Optimistic Concurrency Control** thông qua thuộc tính phiên bản `agg_version`.
+Khi lưu thay đổi của Aggregate vào cơ sở dữ liệu quan hệ:
+```sql
+UPDATE tickets
+SET ticket_status = @new_status,
+    agg_version = agg_version + 1
+WHERE ticket_id = @id 
+  AND agg_version = @expected_version;
+```
+Nếu số dòng bị ảnh hưởng (`rows_affected`) bằng 0, điều đó có nghĩa là một transaction khác đã sửa đổi Ticket trước đó. Hệ thống sẽ quăng `ConcurrencyException` và yêu cầu retry.
+---
+## V. Domain Events (Sự Kiện Miền)
+Một **Domain Event** là một đối tượng đại diện cho một sự kiện nghiệp vụ quan trọng đã xảy ra trong quá khứ của Aggregate.
+- Tên sự kiện luôn đặt ở thì quá khứ: `TicketEscalated`, `OrderPlaced`, `CustomerRegistered`.
+- Aggregate Root thu thập các Domain Event trong quá trình xử lý lệnh (`Execute command`), và Application Layer sẽ chịu trách nhiệm phát (publish) các sự kiện này ra Message Bus hoặc Outbox Pattern sau khi transaction lưu Aggregate thành công.

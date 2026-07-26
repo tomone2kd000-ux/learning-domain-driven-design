@@ -1,0 +1,10 @@
+{
+  "title": "Chương 7: Modeling the Dimension of Time",
+  "pages": [
+    "index",
+    "01-event-sourced-domain-model",
+    "02-event-sourcing-building-blocks",
+    "03-advantages-and-tradeoffs",
+    "04-tom-tat"
+  ]
+}

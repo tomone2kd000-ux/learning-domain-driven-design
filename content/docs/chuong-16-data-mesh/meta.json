@@ -1,0 +1,10 @@
+{
+  "title": "Chương 16: Data Mesh",
+  "pages": [
+    "index",
+    "01-analytical-vs-transactional-data",
+    "02-data-warehouse-and-data-lake-limitations",
+    "03-data-mesh-principles",
+    "04-tom-tat"
+  ]
+}

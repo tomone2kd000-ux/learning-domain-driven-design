@@ -1,0 +1,65 @@
+---
+title: "02. Partnership & Shared Kernel"
+description: "Phân tích hai mẫu hình tích hợp dựa trên sự hợp tác bình đẳng: Partnership và Shared Kernel."
+---
+import { Callout } from "fumadocs-ui/components/callout";
+
+<Callout title="Điểm cốt lõi" type="info">
+  Nhóm mẫu hình **Cooperation (Hợp tác)** áp dụng cho các đội ngũ phát triển có mối quan hệ giao tiếp cực kỳ thuận lợi và mục tiêu phụ thuộc lẫn nhau. Hai mẫu hình chính là **Partnership** (Đối tác bình đẳng) và **Shared Kernel** (Nhân mô hình dùng chung).
+</Callout>
+
+## I. Mẫu Hình Partnership (Đối Tác Bình Đẳng)
+Trong mô hình **Partnership**, hai Bounded Context được tích hợp dựa trên sự phối hợp chặt chẽ ad-hoc giữa hai đội ngũ kỹ thuật.
+```
++---------------------------+    Thay đổi API /    +---------------------------+
+| Bounded Context Alpha     |  Giao tiếp hai chiều | Bounded Context Beta      |
+| (Team Alpha)              | <------------------> | (Team Beta)               |
++---------------------------+                      +---------------------------+
+```
+### Đặc điểm chính:
+- **Không có vai trò Upstream/Downstream độc đoán**: Không có team nào có quyền đơn phương áp đặt ngôn ngữ hay chuẩn API lên team còn lại. Hai bên cùng ngồi lại để thống nhất hợp đồng tích hợp (Contract).
+- **Yêu cầu giao tiếp liên tục**: Phù hợp cho các team làm việc gần nhau (cùng văn phòng) hoặc làm việc cùng múi giờ với độ cam kết (commitment) cao.
+- **Tích hợp liên tục (CI)**: Mọi thay đổi về API đều phải được kiểm thử tự động liên tục (Automated Integration Tests) để tránh làm hỏng tích hợp của nhau.
+---
+## II. Mẫu Hình Shared Kernel (Nhân Dùng Chung)
+Ngược lại với nguyên tắc phân tách ranh giới tuyệt đối của Bounded Context, **Shared Kernel** cho phép hai hoặc nhiều Bounded Context **dùng chung một phần nhỏ của mô hình dữ liệu hoặc mã nguồn**.
+```
++-------------------------------------------------------------------------+
+|                        SHARED KERNEL PATTERN                            |
+|                                                                         |
+|  +------------------------+                 +------------------------+  |
+|  | Bounded Context A      |                 | Bounded Context B      |  |
+|  |                        |                 |                        |  |
+|  |   +-----------------------------------------------------------+   |  |
+|  |   |                  SHARED KERNEL MODEL                      |   |  |
+|  |   | (Mô hình Phân quyền / User Permission / Contract DTOs)   |   |  |
+|  |   +-----------------------------------------------------------+   |  |
+|  +-------------------------------------------------------------------+  |
++-------------------------------------------------------------------------+
+```
+### 1. Phạm vi của Shared Kernel (Shared Scope)
+- Shared Kernel **chỉ được chứa phần mô hình thực sự dùng chung** (ví dụ: mô hình phân quyền User Permissions, các Value Object chuẩn của doanh nghiệp như `Money`, `Currency`).
+- Giữ phạm vi Shared Kernel càng nhỏ gọn càng tốt để tránh tạo ra hiệu ứng dây chuyền (Cascading Changes) làm vỡ ranh giới của các Bounded Context.
+### 2. Triển khai Kỹ thuật (Implementation)
+- **Mono-repository**: Đặt phần code Shared Kernel trong một folder chung và được reference trực tiếp bởi dự án của cả 2 Bounded Context.
+- **Shared Library (NPM / NuGet / Maven Package)**: Đóng gói Shared Kernel thành thư viện riêng. Mỗi khi Shared Kernel có thay đổi, CI pipeline phải tự động chạy toàn bộ **Integration Tests** của tất cả các Bounded Context tiêu thụ.
+---
+## III. Khi Nào Nên Sử Dụng Shared Kernel?
+Một Senior Architect chỉ áp dụng Shared Kernel sau khi cân nhắc bài toán kinh tế:
+```
+Chi phí Trùng lặp (Cost of Duplication) > Chi phí Phối hợp (Cost of Coordination)
+```
+```
+- Chi phí Trùng lặp: Sự bất đồng bộ dữ liệu nguy hại nếu 2 bên tự viết 2 mô hình riêng.
+- Chi phí Phối hợp: Thời gian họp hành, sync code, sửa test khi Shared Kernel thay đổi.
+```
+### Các trường hợp hợp lý để dùng Shared Kernel:
+1. **Core Subdomain biến đổi liên tục**: Khi logic nghiệp vụ thay đổi hàng tuần và việc tự duplicate code gây ra nguy cơ lệch dữ liệu nghiêm trọng.
+2. **Giai đoạn quá độ của dự án cũ (Brownfield Modernization)**: Dùng Shared Kernel làm giải pháp tạm thời trong quá trình bóc tách Monolith thành các Bounded Context.
+3. **Cùng một Team sở hữu nhiều Bounded Context**: Khi 1 team quản lý 2 Bounded Context, dùng Shared Kernel giúp họ định nghĩa rõ ràng hợp đồng tích hợp mà không tốn công họp hành đàm phán.
+<details>
+<summary><b>🔍 Cảnh báo Senior Architect: Cạm bẫy "Shared Library" phình to</b></summary>
+
+Một sai lầm phổ biến tại nhiều công ty là tạo ra một thư viện chung đặt tên là `Common.dll` hoặc `shared-core` rồi tống tất cả mọi thứ vào đó (Utility helpers, Entity, DB Context...). Sau 1 năm, `Common.dll` biến thành một thảm họa phụ thuộc chéo (Circular Dependency), chỉ cần sửa 1 dòng code trong `Common` là toàn bộ 20 Microservices bị ngắt kết nối.
+Shared Kernel trong DDD phải là một mô hình nghiệp vụ được thiết kế có ranh giới nghiêm ngặt, hoàn toàn khác biệt với một thư viện Utility hỗn hợp!
+</details>
